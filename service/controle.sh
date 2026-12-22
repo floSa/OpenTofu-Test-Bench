@@ -3,10 +3,12 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 T="$PWD/service/tofu.sh"
-"$T" fmt -check -recursive infra && echo "forme : bonne"
+"$T" fmt -check -recursive infra
+echo "forme : bonne"
 for d in infra/local infra/hebergeur infra/modules/service-ia infra/environnements/essai infra/environnements/production; do
   "$T" -chdir="$d" init -input=false -backend=false -no-color >/dev/null
-  "$T" -chdir="$d" validate -no-color >/dev/null && echo "valide : $d"
+  "$T" -chdir="$d" validate -no-color >/dev/null
+  echo "valide : $d"
 done
 for d in infra/hebergeur infra/modules/service-ia; do "$T" -chdir="$d" test -no-color; done
 python3 service/test_relire_plan.py

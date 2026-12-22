@@ -7,11 +7,11 @@ R="$(cd "$(dirname "$0")/.." && pwd)"; D="$1"; shift
 GARDE=(); OPT=()
 if [ "${1:-}" = --detruire ]; then shift; GARDE=(--destruction-acceptee); OPT=(-destroy); fi
 T="$R/service/tofu.sh"
+trap 'rm -f "$D/controle.tfplan"' EXIT   # un plan enregistré contient les secrets
 "$T" -chdir="$D" plan -no-color -input=false -out=controle.tfplan "${OPT[@]}" "$@"
-"$T" -chdir="$D" show -json controle.tfplan | python3 "$R/service/relire_plan.py" "${GARDE[@]}" || { rm -f "$D/controle.tfplan"; exit 1; }
+"$T" -chdir="$D" show -json controle.tfplan | python3 "$R/service/relire_plan.py" "${GARDE[@]}"
 if [ -t 0 ] && [ -z "${TF_IN_AUTOMATION:-}" ]; then
   read -rp "Plan relu ? Taper « oui » pour l'appliquer : " R1
-  [ "$R1" = oui ] || { echo "rien n'est appliqué"; rm -f "$D/controle.tfplan"; exit 1; }
+  [ "$R1" = oui ] || { echo "rien n'est appliqué"; exit 1; }
 fi
 "$T" -chdir="$D" apply -no-color -input=false controle.tfplan
-rm -f "$D/controle.tfplan"
