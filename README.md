@@ -51,7 +51,7 @@ La liste des essais est dans [banc-essai](banc-essai/README.md).
 | Question | Réponse mesurée |
 |---|---|
 | Créer une API, sa base, un réseau et un disque | 12 secondes, images déjà présentes |
-| Renommer la base dans les fichiers, sans précaution | données perdues, et tout reste au vert |
+| Renommer la base dans les fichiers, sans précaution | données perdues six fois sur six, et tout reste au vert |
 | `prevent_destroy` protège-t-il de ce renommage ? | non ; `destroy = false`, oui |
 | Le mot de passe est-il lisible dans l'état ? | oui, en clair, tant que l'état n'est pas chiffré |
 | Une machine louée, 2 processeurs et 4 Go | 5,99 € hors taxes par mois au tarif relevé, stock non garanti |

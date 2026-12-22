@@ -32,8 +32,10 @@
 | Cycle de vie | la structure revient à l'identique, les données non | [`01`](../../banc-essai/resultats/opentofu/01-cycle-de-vie.txt) |
 | Écart permanent | `memory` sans `memory_swap` donne un plan qui ne se calme jamais | [`01b`](../../banc-essai/resultats/opentofu/01b-ecart-permanent-memory-swap.txt) |
 | Erreurs | état perdu, retouché, dérive, renommage, verrou, plan périmé, secret | [`02`](../../banc-essai/resultats/opentofu/02-erreurs.txt) |
+| Renommage répété | six pertes sur six ; avec le réglage `name`, deux sur deux. Un passage de l'essai 02 montre l'inverse : l'ordre des opérations n'est pas garanti | [`11`](../../banc-essai/resultats/opentofu/11-renommer.txt), [`02`](../../banc-essai/resultats/opentofu/02-erreurs.txt) |
 | Chiffrement | un `plan` ne chiffre pas l'état existant, un `apply` oui | [`03`](../../banc-essai/resultats/opentofu/03-chiffrement.txt) |
 | À deux | deux états séparés : aucun message d'erreur, perte pour l'un | [`04`](../../banc-essai/resultats/opentofu/04-a-deux.txt) |
+| État dans un stockage S3 | verrou tenu cinq fois sur cinq, verrou oublié libéré, état effacé retrouvé | [`10`](../../banc-essai/resultats/opentofu/10-etat-s3.txt) |
 | Hébergeur, sans compte | plan correct, premier démarrage accepté et rejoué | [`05`](../../banc-essai/resultats/opentofu/05-hebergeur.txt) |
 | Environnements | détruire l'essai ne touche pas la production | [`06`](../../banc-essai/resultats/opentofu/06-environnements.txt) |
 | `destroy = false` | protège d'un renommage, là où `prevent_destroy` échoue | [`07`](../../banc-essai/resultats/opentofu/07-oublier-sans-detruire.txt) |

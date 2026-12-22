@@ -25,7 +25,7 @@ Chaque essai est un script de `banc-essai/opentofu/`, qui affiche la commande pu
 | N° | Symptôme | Cause | Remède | Chapitre | Statut |
 |---|---|---|---|---|---|
 | 1 | Un changement est proposé à chaque plan | `memory_swap` choisi par Docker | l'écrire | 04 | [Vérifié] |
-| 2 | Base vide après un rangement des fichiers, tout est vert | renommer, c'est détruire et recréer | bloc `moved`, `destroy = false`, garde-fou | 06 | [Vérifié] |
+| 2 | Base vide après un rangement des fichiers, tout est vert (six fois sur six ; l'ordre des opérations n'est pas garanti) | renommer, c'est détruire et recréer | bloc `moved`, `destroy = false`, garde-fou | 06 | [Vérifié] |
 | 3 | `prevent_destroy` n'a rien empêché | la protection part avec l'ancien nom | `destroy = false` | 06 | [Vérifié] et [Source] |
 | 4 | État perdu : le volume existant est repris sans un mot | Docker « crée » un volume déjà présent sans erreur | remettre une copie de l'état | 06 | [Vérifié] |
 | 5 | `Error acquiring the state lock` sans que personne travaille | mauvaise phrase, ou état illisible | lire la fin du message | 07, 11 | [Vérifié] |
@@ -41,7 +41,7 @@ Chaque essai est un script de `banc-essai/opentofu/`, qui affiche la commande pu
 ## 3. Non testé
 
 - Toute création chez un vrai hébergeur : compte, stock, démarrage puis redémarrage de la machine, montage du disque, tunnel SSH, facture [À tester].
-- État partagé dans un stockage S3, et son verrou [À tester].
+- État partagé dans le stockage S3 d'un vrai hébergeur ; seul MinIO a été essayé, en local [À tester].
 - Ressources « ephemeral », réglages « write-only », service de clés (KMS) [À tester].
 - Contrôle automatique sur GitHub [À tester].
 - Passage d'un projet de Terraform à OpenTofu, et l'inverse [À tester].

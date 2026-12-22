@@ -15,7 +15,7 @@ OpenTofu n'a pas d'écran : la carte liste ses commandes, relevées par `tofu -h
 | `import` | reprend un objet existant | 06, par un bloc `import` |
 | `show` | affiche l'état ou un plan | 07 |
 | `output` | affiche les sorties | 07, cité |
-| `force-unlock` | libère un verrou resté fermé | 11, non essayé |
+| `force-unlock` | libère un verrou resté fermé | 08, 11 |
 | `version` | version | 02 |
 | `workspace` | plusieurs états dans un dossier | 09, expliqué et écarté |
 | `console` | essaie une expression | Non couvert : utilisé seulement par l'essai 05 |

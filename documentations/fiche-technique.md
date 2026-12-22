@@ -22,6 +22,7 @@
 | 18205 | essai du premier démarrage |
 | 18208 | imitation de l'API Hetzner |
 | 18210 | PostgreSQL qui garde l'état partagé |
+| 18211 | MinIO, essai de l'état dans un stockage S3 |
 
 ## Versions et licences
 
