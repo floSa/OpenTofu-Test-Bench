@@ -1,0 +1,74 @@
+Bucket created successfully `l/etats`.
+
+$ tofu -chdir=donnees/s3/alice init -input=false | grep -E 'Successfully|Error'
+Successfully configured the backend "s3"! OpenTofu will automatically
+
+$ tofu -chdir=donnees/s3/bob init -input=false | grep -E 'Successfully|Error'
+Successfully configured the backend "s3"! OpenTofu will automatically
+
+$ tofu -chdir=donnees/s3/alice apply -auto-approve | grep -E '^No changes|^Plan|^Apply|Error'
+Plan: 3 to add, 0 to change, 0 to destroy.
+Apply complete! Resources: 3 added, 0 changed, 0 destroyed.
+
+$ tofu -chdir=donnees/s3/bob plan | grep -E '^No changes|^Plan|^Apply|Error'
+No changes. Your infrastructure matches the configuration.
+
+=== Deux applications à la même seconde, cinq fois (23:14:58)
+tour 1, alice : Error: Error acquiring the state lock
+tour 1, bob : Apply complete! Resources: 1 added, 0 changed, 1 destroyed.
+tour 2, alice : Apply complete! Resources: 1 added, 0 changed, 1 destroyed.
+tour 2, bob : Error: Error acquiring the state lock
+tour 3, alice : Apply complete! Resources: 1 added, 0 changed, 1 destroyed.
+tour 3, bob : Error: Error acquiring the state lock
+tour 4, alice : Error: Error acquiring the state lock
+tour 4, bob : Apply complete! Resources: 1 added, 0 changed, 1 destroyed.
+tour 5, alice : Error: Error acquiring the state lock
+tour 5, bob : Apply complete! Resources: 1 added, 0 changed, 1 destroyed.
+
+Error message: operation error S3: PutObject, https response error
+ 412, RequestID: 18F4505F2B50AB80, HostID:
+donnees/s3/alice.txt-dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8, api error
+ At least one of the pre-conditions you specified did not
+donnees/s3/alice.txt-hold
+
+        3cddc76f-c589-2f50-95dd-0353e7398124
+      etats/service-ia.tfstate
+ OperationTypeApply
+       personne@machine
+   1.13.13
+   2026-12-24 22:15:20.905682783 +0000 UTC
+
+=== Verrou oublié : la commande est tuée net (23:15:26)
+
+$ docker exec banc-tofu-s3 mc ls l/etats | awk '{print $NF}'
+service-ia.tfstate
+service-ia.tfstate.tflock
+Error: Error acquiring the state lock
+Error message: operation error S3: PutObject, https response error
+StatusCode: 412, RequestID: 18F4506140B753FB, HostID:
+  ID:        1734fecf-d6c4-48f1-95ba-0440a927893c
+
+$ tofu -chdir=donnees/s3/bob force-unlock -force 1734fecf-d6c4-48f1-95ba-0440a927893c | head -2
+OpenTofu state has been successfully unlocked!
+
+
+$ tofu -chdir=donnees/s3/bob plan | grep -E '^No changes|^Plan|^Apply|Error'
+Plan: 1 to add, 0 to change, 1 to destroy.
+
+=== Retrouver une ancienne version de l'état (23:15:30)
+
+$ docker exec banc-tofu-s3 mc ls --versions l/etats/service-ia.tfstate | grep -vc tflock
+6
+
+$ docker exec banc-tofu-s3 mc rm l/etats/service-ia.tfstate
+Created delete marker `l/etats/service-ia.tfstate` (versionId=a2dd41d6-be02-4afc-a65f-6ad1a7144c9e).
+
+$ tofu -chdir=donnees/s3/alice plan | grep -E '^No changes|^Plan|^Apply|Error'
+Plan: 3 to add, 0 to change, 0 to destroy.
+[dernière version remise en place]
+
+$ tofu -chdir=donnees/s3/alice plan | grep -E '^No changes|^Plan|^Apply|Error'
+Plan: 1 to add, 0 to change, 1 to destroy.
+
+=== Nettoyage (23:15:32)
+Destroy complete! Resources: 3 destroyed.

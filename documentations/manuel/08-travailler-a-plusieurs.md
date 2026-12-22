@@ -65,8 +65,16 @@ Ne pas utiliser `-lock=false`, que le message mentionne : c'est renoncer à la s
 |---|---|---|---|
 | Fichier local | entre deux commandes du même dossier | non (une seule copie, `.backup`) | apprendre, seul, sur un seul ordinateur |
 | PostgreSQL | oui, essayé ici | non : à sauvegarder soi-même | une base déjà exploitée et sauvegardée |
-| Stockage de fichiers compatible S3 (le format d'Amazon, repris par la plupart des hébergeurs) | oui, avec `use_lockfile = true`, si l'hébergeur accepte les écritures conditionnelles | oui, si le « versioning » est activé | le choix courant chez un hébergeur ; non essayé ici |
+| Stockage de fichiers compatible S3 (le format d'Amazon, repris par la plupart des hébergeurs) | oui, avec `use_lockfile = true`, si l'hébergeur accepte les écritures conditionnelles | oui, si le « versioning » est activé | le choix courant chez un hébergeur ; essayé ici avec MinIO, en local |
 | Service spécialisé payant | oui | oui | une équipe qui veut aussi des droits et un historique |
+
+L'essai du stockage S3 (`bash banc-essai/opentofu/10_etat_s3.sh`) donne trois résultats :
+
+- deux applications lancées à la même seconde, cinq fois de suite : une seule passe à chaque fois, l'autre est refusée ;
+- une commande tuée net laisse son verrou derrière elle. S'assurer que personne ne travaille, puis `tofu -chdir=<dossier> force-unlock <ID>`, avec l'identifiant affiché dans le message ;
+- l'état effacé par erreur se retrouve : remettre l'ancienne version suffit, et OpenTofu reconnaît de nouveau ses ressources.
+
+La configuration complète, à adapter à son hébergeur, est écrite dans ce script. Les clés passent par `AWS_ACCESS_KEY_ID` et `AWS_SECRET_ACCESS_KEY`, même hors d'Amazon.
 
 Trois règles :
 
