@@ -1,0 +1,313 @@
+
+=== A1. Conteneur supprimé hors d'OpenTofu (22:45:34)
+
+$ docker rm -f banc-tofu-api
+banc-tofu-api
+
+$ tofu -chdir=donnees/erreurs/local plan | grep -E '^  #|^Plan|^No changes|Error|already|│ [A-Z]|^Apply|will be|imported'
+  # docker_container.api will be created
+Plan: 1 to add, 0 to change, 0 to destroy.
+  create          docker_container.api
+plan accepté
+docker_container.api: Creating...
+Apply complete! Resources: 1 added, 0 changed, 0 destroyed.
+
+$ curl -s http://127.0.0.1:18200/sante
+{"etat":"ok","modele":"faux-modele-1","questions":2,"conteneur":"0b0899c79fb7"}
+=== A2. Mémoire changée hors d'OpenTofu (22:45:44)
+
+$ docker update --memory 256m --memory-swap 256m banc-tofu-api
+banc-tofu-api
+
+$ tofu -chdir=donnees/erreurs/local plan -detailed-exitcode | grep -E '^  #|^Plan|^No changes|Error|already|│ [A-Z]|^Apply|will be|imported|memory'; echo code ${PIPESTATUS[0]}
+  # docker_container.api will be updated in-place
+      ~ memory                                      = 256 -> 512
+      ~ memory_swap                                 = 256 -> 512
+Plan: 0 to add, 1 to change, 0 to destroy.
+code 2
+
+$ tofu -chdir=donnees/erreurs/local plan -refresh-only | grep -E '^  #|^Plan|^No changes|Error|already|│ [A-Z]|^Apply|will be|imported|memory|Note'
+Note: Objects have changed outside of OpenTofu
+  # docker_container.api has changed
+      ~ memory                                      = 512 -> 256
+      ~ memory_swap                                 = 512 -> 256
+  update          docker_container.api
+plan accepté
+docker_container.api: Modifying... [id=0b0899c79fb7a95373b8f99d3598ead315c182dd08279c8ec432cbdd9962594b]
+Apply complete! Resources: 0 added, 1 changed, 0 destroyed.
+
+=== A3. Ce que le plan ne voit pas : une table et un conteneur ajoutés à la main (22:45:52)
+
+$ docker exec banc-tofu-base psql -U postgres -c 'CREATE TABLE ajoutee_a_la_main (x int)'
+CREATE TABLE
+
+$ tofu -chdir=donnees/erreurs/local plan | grep -E '^  #|^Plan|^No changes|Error|already|│ [A-Z]|^Apply|will be|imported'
+No changes. Your infrastructure matches the configuration.
+
+=== B1. Fichier d'état perdu (22:45:57)
+
+$ tofu -chdir=donnees/erreurs/local plan | grep -E '^  #|^Plan|^No changes|Error|already|│ [A-Z]|^Apply|will be|imported'
+  # docker_container.api will be created
+  # docker_container.base will be created
+  # docker_image.api will be created
+  # docker_image.postgres will be created
+  # docker_network.prive will be created
+  # docker_volume.donnees will be created
+  # random_password.base will be created
+Plan: 7 to add, 0 to change, 0 to destroy.
+  create          docker_container.api
+  create          docker_container.base
+  create          docker_image.api
+  create          docker_image.postgres
+  create          docker_network.prive
+  create          docker_volume.donnees
+  create          random_password.base
+plan accepté
+random_password.base: Creating...
+docker_image.postgres: Creating...
+docker_volume.donnees: Creating...
+docker_network.prive: Creating...
+docker_image.api: Creating...
+Error: Unable to create network: Error response from daemon: network with name banc-tofu-reseau already exists
+
+$ tofu -chdir=donnees/erreurs/local state list
+docker_image.api
+docker_image.postgres
+docker_volume.donnees
+random_password.base
+
+$ docker network ls --filter name=banc-tofu- --format '{{.ID}} {{.Name}}'
+c8baec845103 banc-tofu-reseau
+
+$ tofu -chdir=donnees/erreurs/local plan -destroy | grep -E '^  #|^Plan|^No changes|Error|already|│ [A-Z]|^Apply|will be|imported'
+  # docker_image.api will be destroyed
+  # docker_image.postgres will be destroyed
+  # docker_volume.donnees will be destroyed
+  # random_password.base will be destroyed
+Plan: 0 to add, 0 to change, 4 to destroy.
+[nettoyage du réseau en double, s'il existe]
+
+=== B2. Sans copie de l'état : reprendre l'existant par des blocs import (22:46:01)
+
+$ tofu -chdir=donnees/erreurs/local plan | grep -E '^  #|^Plan|^No changes|Error|already|│ [A-Z]|^Apply|will be|imported|forces'
+  # docker_container.api must be replaced
+  # (imported from "0b0899c79fb7a95373b8f99d3598ead315c182dd08279c8ec432cbdd9962594b")
+  # Warning: this will destroy the imported resource
+      + env                                         = (sensitive value) # forces replacement
+      ~ image                                       = "sha256:53cca74b7ff9da945dc714bae5d331737839302e48e8e9442b892fba07d2b6ee" # forces replacement -> (known after apply) # forces replacement
+      + networks_advanced { # forces replacement
+      + ports { # forces replacement
+          + external = 18200 # forces replacement
+          + internal = 8000 # forces replacement
+          + ip       = "127.0.0.1" # forces replacement
+          + protocol = "tcp" # forces replacement
+  # docker_container.base must be replaced
+  # (imported from "a0fe8ac038b24ca4f02d53b797a07c8be6e696b66726cf5b5c7ff58e8ca46acb")
+  # Warning: this will destroy the imported resource
+      + env                                         = (sensitive value) # forces replacement
+      ~ image                                       = "sha256:fa7e2700e906190f900a3c9d47e87f9032cfa38b60d9ac25129a357f85c2da8c" # forces replacement -> (known after apply) # forces replacement
+      + networks_advanced { # forces replacement
+      + volumes { # forces replacement
+  # docker_image.api will be created
+  # docker_image.postgres will be created
+  # docker_network.prive will be imported
+  # (imported from "c8baec84510324a26eca89fe20ab7789d1c81657871a2a53158c57d8fb0c4c8e")
+  # docker_volume.donnees will be imported
+  # (imported from "banc-tofu-donnees")
+  # random_password.base must be replaced
+  # (imported from "(masqué)")
+  # Warning: this will destroy the imported resource
+      ~ special     = true -> false # forces replacement
+Plan: 5 to import, 5 to add, 0 to change, 3 to destroy.
+
+=== B3. Avec une copie de l'état (22:46:05)
+
+$ cp donnees/erreurs/etat-de-secours.json donnees/erreurs/local/terraform.tfstate
+
+$ tofu -chdir=donnees/erreurs/local plan | grep -E '^  #|^Plan|^No changes|Error|already|│ [A-Z]|^Apply|will be|imported'
+No changes. Your infrastructure matches the configuration.
+
+$ curl -s http://127.0.0.1:18200/sante
+{"etat":"ok","modele":"faux-modele-1","questions":2,"conteneur":"0b0899c79fb7"}
+=== C. État modifié à la main (22:46:07)
+[quatre caractères de l'identifiant de l'API remplacés dans terraform.tfstate]
+
+$ tofu -chdir=donnees/erreurs/local plan | grep -E '^  #|^Plan|^No changes|Error|already|│ [A-Z]|^Apply|will be|imported'
+  # docker_container.api will be created
+Plan: 1 to add, 0 to change, 0 to destroy.
+  create          docker_container.api
+plan accepté
+docker_container.api: Creating...
+Error: Unable to create container: Error response from daemon: Conflict. The container name "/banc-tofu-api" is already in use by container "0b0899c79fb7a95373b8f99d3598ead315c182dd08279c8ec432cbdd9962594b". You have to remove (or rename) that container to be able to reuse that name.
+[une virgule retirée]
+
+$ tofu -chdir=donnees/erreurs/local plan
+
+Error: Error acquiring the state lock
+
+Error message: failed to write backup file: 2 problems:
+
+- Unsupported state file format: The state file could not be parsed as JSON:
+syntax error at byte offset 20.
+- Unsupported state file format: The state file can not be checked for
+presence of encryption: invalid character '"' after object key:value pair
+
+OpenTofu acquires a state lock to protect the state from being written
+by multiple users at the same time. Please resolve the issue above and try
+again. For most commands, you can disable locking with the "-lock=false"
+flag, but this is not recommended.
+[code de sortie : 1]
+
+$ tofu -chdir=donnees/erreurs/local plan | grep -E '^  #|^Plan|^No changes|Error|already|│ [A-Z]|^Apply|will be|imported'
+No changes. Your infrastructure matches the configuration.
+
+=== D1. Renommer une ressource : le volume de la base (22:46:16)
+
+$ curl -s http://127.0.0.1:18200/sante
+{"etat":"ok","modele":"faux-modele-1","questions":2,"conteneur":"0b0899c79fb7"}
+$ tofu -chdir=donnees/erreurs/local plan | grep -E '^  #|^Plan|^No changes|Error|already|│ [A-Z]|^Apply|will be|imported'
+  # docker_volume.donnees will be destroyed
+  # (because docker_volume.donnees is not in configuration)
+  # docker_volume.donnees_base will be created
+Plan: 1 to add, 0 to change, 1 to destroy.
+
+$ tofu -chdir=donnees/erreurs/local show -json e.tfplan | python3 service/relire_plan.py
+  delete          docker_volume.donnees
+  create          docker_volume.donnees_base
+REFUSÉ  docker_volume.donnees : destruction de données
+plan refusé
+[code de sortie : 1]
+
+=== D2. Le même renommage avec un bloc moved (22:46:21)
+
+$ tofu -chdir=donnees/erreurs/local plan | grep -E '^  #|^Plan|^No changes|Error|already|│ [A-Z]|^Apply|will be|imported|moved'
+  # docker_volume.donnees has moved to docker_volume.donnees_base
+Plan: 0 to add, 0 to change, 0 to destroy.
+
+=== D3. prevent_destroy protège-t-il d'un renommage ? (22:46:24)
+
+$ grep -A5 docker_volume.*donnees_base donnees/erreurs/local/main.tf | head -6
+resource "docker_volume" "donnees_base" {
+  name = "banc-tofu-donnees"
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+$ tofu -chdir=donnees/erreurs/local plan | grep -E '^  #|^Plan|^No changes|Error|already|│ [A-Z]|^Apply|will be|imported'
+  # docker_volume.donnees will be destroyed
+  # (because docker_volume.donnees is not in configuration)
+  # docker_volume.donnees_base will be created
+Plan: 1 to add, 0 to change, 1 to destroy.
+[même protection, sans renommer : demander la destruction]
+
+$ tofu -chdir=donnees/erreurs/local plan -destroy 2>&1 >/dev/null
+
+Error: Resource instance cannot be destroyed
+
+  on main.tf line 7:
+   7: resource "docker_volume" "donnees" {
+
+Resource instance docker_volume.donnees has prevent_destroy set, but the plan
+calls for it to be destroyed.
+
+To proceed, either disable prevent_destroy for this resource or exclude
+instances of this resource from this round using:
+    -exclude="docker_volume.donnees"
+[code de sortie : 1]
+
+=== D4. Appliquer le renommage du volume seul : Docker refuse d'effacer un volume en service (22:46:29)
+  delete          docker_volume.donnees
+  create          docker_volume.donnees_base
+plan accepté
+docker_volume.donnees: Destroying... [id=banc-tofu-donnees]
+docker_volume.donnees_base: Creating...
+Error: timeout while waiting for state to become 'removed' (last state: 'in_use', timeout: 30s)
+
+$ curl -s -m 10 http://127.0.0.1:18200/sante
+{"etat":"ok","modele":"faux-modele-1","questions":2,"conteneur":"0b0899c79fb7"}
+=== D5. Renommer le volume et la base ensemble (rangement dans un module, par exemple) (22:47:02)
+
+$ curl -s http://127.0.0.1:18200/sante
+{"etat":"ok","modele":"faux-modele-1","questions":2,"conteneur":"0b0899c79fb7"}
+$ tofu -chdir=donnees/erreurs/local plan | grep -E '^  #|^Plan|^No changes|Error|already|│ [A-Z]|^Apply|will be|imported'
+  # docker_container.base will be destroyed
+  # (because docker_container.base is not in configuration)
+  # docker_container.postgres will be created
+  # docker_volume.donnees will be destroyed
+  # (because docker_volume.donnees is not in configuration)
+  # docker_volume.donnees_base will be created
+Plan: 2 to add, 0 to change, 2 to destroy.
+  delete          docker_container.base
+  create          docker_container.postgres
+  delete          docker_volume.donnees
+  create          docker_volume.donnees_base
+plan accepté
+docker_volume.donnees_base: Creating...
+docker_container.base: Destroying... [id=a0fe8ac038b24ca4f02d53b797a07c8be6e696b66726cf5b5c7ff58e8ca46acb]
+docker_container.postgres: Creating...
+docker_volume.donnees: Destroying... [id=banc-tofu-donnees]
+Error: Unable to create container: Error response from daemon: Conflict. The container name "/banc-tofu-base" is already in use by container "a0fe8ac038b24ca4f02d53b797a07c8be6e696b66726cf5b5c7ff58e8ca46acb". You have to remove (or rename) that container to be able to reuse that name.
+  create          docker_container.postgres
+  create          docker_volume.donnees_base
+plan accepté
+docker_volume.donnees_base: Creating...
+docker_container.postgres: Creating...
+Apply complete! Resources: 2 added, 0 changed, 0 destroyed.
+
+$ curl -s -m 10 http://127.0.0.1:18200/sante
+{"etat":"ok","modele":"faux-modele-1","questions":0,"conteneur":"0b0899c79fb7"}
+$ tofu -chdir=donnees/erreurs/local plan | grep -E '^  #|^Plan|^No changes|Error|already|│ [A-Z]|^Apply|will be|imported'
+No changes. Your infrastructure matches the configuration.
+
+=== E1. Deux personnes, le même dossier, en même temps (22:47:18)
+  delete+create   docker_container.api
+plan accepté
+
+$ tofu -chdir=donnees/erreurs/local plan -replace=docker_container.api
+
+Error: Error acquiring the state lock
+
+Error message: resource temporarily unavailable
+Lock Info:
+  ID:        29e36508-0dec-d412-f649-3d74a4da6e2c
+  Path:      terraform.tfstate
+  Operation: OperationTypeApply
+  Who:       personne@machine
+  Version:   1.13.13
+  Created:   2026-12-24 21:47:20.821654585 +0000 UTC
+  Info:      
+
+
+OpenTofu acquires a state lock to protect the state from being written
+by multiple users at the same time. Please resolve the issue above and try
+again. For most commands, you can disable locking with the "-lock=false"
+flag, but this is not recommended.
+[code de sortie : 1]
+Apply complete! Resources: 1 added, 0 changed, 1 destroyed.
+
+=== E2. Appliquer un plan devenu vieux (22:47:24)
+  delete+create   docker_container.api
+plan accepté
+docker_container.api: Destroying... [id=4ec72885b5fc563fde2056cff55fb698935f99bfe78b28df097d5d32b2a1cef9]
+docker_container.api: Creating...
+Apply complete! Resources: 1 added, 0 changed, 1 destroyed.
+
+$ tofu -chdir=donnees/erreurs/local apply vieux.tfplan
+
+Error: Saved plan is stale
+
+The given plan file can no longer be applied because the state was changed by
+another operation after the plan was created.
+[code de sortie : 1]
+
+=== F. Secret en clair dans l'état (22:47:33)
+
+$ tofu -chdir=donnees/erreurs/local state show random_password.base | grep result
+    result      = (sensitive value)
+[nombre de lignes de terraform.tfstate contenant le mot de passe en clair : 3]
+[droits du fichier : -rw-r--r--]
+[dans un plan enregistré : 1 ligne(s) JSON le contiennent]
+
+=== Nettoyage (22:47:36)
+Destroy complete! Resources: 7 destroyed.
