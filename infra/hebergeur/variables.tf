@@ -45,9 +45,3 @@ variable "cle_ssh_publique" {
     error_message = "Une clé publique ed25519 est attendue (elle commence par « ssh-ed25519 »)."
   }
 }
-
-variable "proteger_donnees" {
-  description = "Refuse tout plan qui détruirait le disque des données"
-  type        = bool
-  default     = true
-}

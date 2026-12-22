@@ -1,0 +1,98 @@
+
+=== 1. Fichiers valides, tests avec fournisseur simulé (22:47:41)
+
+$ tofu -chdir=infra/hebergeur validate
+Success! The configuration is valid.
+
+$ tofu -chdir=infra/hebergeur test
+tests/plan.tftest.hcl... pass
+  run "pare_feu_ferme"... pass
+  run "donnees_protegees"... pass
+  run "premier_demarrage"... pass
+  run "refuse_tout_internet"... pass
+  run "refuse_hors_europe"... pass
+  run "refuse_grosse_machine"... pass
+OpenTofu encountered an error destroying resources created while executing
+tests/plan.tftest.hcl/premier_demarrage.
+
+Error: Destroy was successful but left behind forgotten instances
+
+As requested, OpenTofu has not deleted some remote objects that are no longer
+managed by this configuration. Those objects continue to exist in their
+remote system and so may continue to incur charges. Refer to the original
+plan for more information.
+To suppress this error for the future 'destroy' runs, you can add the CLI
+flag "-suppress-forget-errors".
+
+Success! 6 passed, 0 failed.
+
+=== 2. Plan avec le vrai fournisseur, une clé factice et une adresse fermée : aucun appel ne sort (22:47:42)
+
+$ tofu -chdir=donnees/copie/hebergeur plan -out=h.tfplan | grep -E '^  #|^Plan|server_type|location |size |delete_protection|Error'
+  # hcloud_firewall.machine will be created
+  # hcloud_server.api will be created
+      + delete_protection          = false
+      + location                   = "hel1"
+      + primary_disk_size          = (known after apply)
+      + server_type                = "cx23"
+  # hcloud_ssh_key.admin will be created
+  # hcloud_volume.donnees will be created
+      + delete_protection = true
+      + location          = "hel1"
+      + size              = 10
+  # hcloud_volume_attachment.donnees will be created
+Plan: 5 to add, 0 to change, 0 to destroy.
+
+$ tofu -chdir=donnees/copie/hebergeur plan -destroy 2>&1 | tail -5
+
+No changes. No objects need to be destroyed.
+
+Either you have not created any objects yet or the existing objects were
+already deleted outside of OpenTofu.
+
+$ TF_VAR_adresse_admin=0.0.0.0/0 tofu -chdir=donnees/copie/hebergeur plan 2>&1 | grep -A4 Error
+Error: Invalid value for variable
+
+  on variables.tf line 29:
+  29: variable "adresse_admin" {
+    ├────────────────
+
+$ timeout 60 tofu -chdir=donnees/copie/hebergeur apply h.tfplan 2>&1 | grep -E '^Apply|Error|refused' | head -3
+Error: API request failed
+connection refused
+Error: Post "http://127.0.0.1:9/v1/firewalls": dial tcp 127.0.0.1:9: connect: connection refused
+
+=== 3. Le fichier de premier démarrage est accepté par cloud-init (Ubuntu 24.04) (22:47:43)
+taille : 4358 octets (maximum 32768)
+
+$ docker run --rm --name banc-tofu-cloudinit --memory 1g -v /home/florian/mes_projets/Tutoriels/OpenTofu-Test-Bench/donnees/rendu:/r:ro ubuntu:24.04 sh -c 'apt-get update -qq >/dev/null; DEBIAN_FRONTEND=noninteractive apt-get install -y -qq cloud-init >/dev/null 2>&1; cloud-init schema -c /r/cloud-init.yaml; apt-cache policy docker.io docker-compose-v2 | grep -E "^docker|Candidate"'
+Valid schema /r/cloud-init.yaml
+docker.io:
+  Candidate: 29.1.3-0ubuntu3~24.04.2
+docker-compose-v2:
+  Candidate: 2.40.3+ds1-0ubuntu1~24.04.1
+
+=== 4. Les fichiers déposés par cloud-init lancent vraiment le service (ici, sur cette machine) (22:48:42)
+extrait donnees/rendu/opt/app/app.py
+extrait donnees/rendu/opt/app/Dockerfile
+extrait donnees/rendu/opt/compose.yaml
+extrait donnees/rendu/opt/demarrer.sh
+ Container banc-tofu-vm-base-1 Waiting 
+ Container banc-tofu-vm-api-1 Waiting 
+ Container banc-tofu-vm-base-1 Healthy 
+ Container banc-tofu-vm-api-1 Healthy 
+
+$ curl -s -X POST 'http://127.0.0.1:18205/question?texte=bonjour'
+{"modele":"faux-modele-1","reponse":"Réponse simulée à « bonjour » (1 mots)"}
+$ curl -s http://127.0.0.1:18205/sante
+{"etat":"ok","modele":"faux-modele-1","questions":1,"conteneur":"f570a116b63a"}[machine remplacée : tout est effacé sauf le disque des données, puis premier démarrage rejoué]
+ Network banc-tofu-vm_default Removed 
+ Container banc-tofu-vm-api-1 Healthy 
+ Container banc-tofu-vm-base-1 Healthy 
+
+$ curl -s http://127.0.0.1:18205/sante
+{"etat":"ok","modele":"faux-modele-1","questions":1,"conteneur":"121f95b94970"}
+=== Nettoyage (22:48:53)
+ Image banc-tofu-vm-api:latest Removing 
+ Image banc-tofu-vm-api:latest Removed 
+ Network banc-tofu-vm_default Removed 
