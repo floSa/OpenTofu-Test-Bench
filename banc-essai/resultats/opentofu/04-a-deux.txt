@@ -1,0 +1,89 @@
+
+=== 1. Chacun son fichier d'état (22:41:36)
+
+$ tofu -chdir=donnees/a-deux/alice apply -auto-approve | grep -E '^Apply'
+Apply complete! Resources: 3 added, 0 changed, 0 destroyed.
+
+$ tofu -chdir=donnees/a-deux/bob plan | grep -E '^  #|^No changes|^Plan|^Apply|Error|already'
+  # docker_volume.petit will be created
+  # random_password.base will be created
+  # terraform_data.lent will be created
+Plan: 3 to add, 0 to change, 0 to destroy.
+
+$ tofu -chdir=donnees/a-deux/bob apply -auto-approve | grep -E '^Apply|Error'
+Apply complete! Resources: 3 added, 0 changed, 0 destroyed.
+
+$ docker volume ls --filter name=banc-tofu-petit
+DRIVER    VOLUME NAME
+local     banc-tofu-petit
+[Bob détruit ce qu'il croit être à lui]
+
+$ tofu -chdir=donnees/a-deux/bob destroy -auto-approve | grep -E 'Destroy complete'
+Destroy complete! Resources: 3 destroyed.
+
+$ tofu -chdir=donnees/a-deux/alice plan | grep -E '^  #|^No changes|^Plan|^Apply|Error|already'
+  # docker_volume.petit will be created
+Plan: 1 to add, 0 to change, 0 to destroy.
+Destroy complete! Resources: 2 destroyed.
+
+=== 2. Un état partagé dans PostgreSQL (22:41:58)
+
+$ tofu -chdir=donnees/a-deux/alice init -input=false | grep -iE 'backend|initialized'
+Initializing the backend...
+Successfully configured the backend "pg"! OpenTofu will automatically
+use this backend unless the backend configuration changes.
+OpenTofu has been successfully initialized!
+
+$ tofu -chdir=donnees/a-deux/bob init -input=false | grep -iE 'backend|initialized'
+Initializing the backend...
+Successfully configured the backend "pg"! OpenTofu will automatically
+use this backend unless the backend configuration changes.
+OpenTofu has been successfully initialized!
+
+$ tofu -chdir=donnees/a-deux/alice apply -auto-approve | grep -E '^Apply'
+Apply complete! Resources: 3 added, 0 changed, 0 destroyed.
+
+$ tofu -chdir=donnees/a-deux/bob plan | grep -E '^  #|^No changes|^Plan|^Apply|Error|already'
+No changes. Your infrastructure matches the configuration.
+
+$ ls donnees/a-deux/bob
+backend.tf
+main.tf
+
+=== 3. Les deux appliquent en même temps (22:42:11)
+
+$ tofu -chdir=donnees/a-deux/bob apply -auto-approve -var version_donnees=3
+
+Error: Error acquiring the state lock
+
+Error message: Workspace is already locked: default
+Lock Info:
+  ID:        ada06913-d9a9-f46d-aaa0-e52d6360c62c
+  Path:      
+  Operation: OperationTypeApply
+  Who:       personne@machine
+  Version:   1.13.13
+  Created:   2026-12-24 21:42:15.027477366 +0000 UTC
+  Info:      
+
+
+OpenTofu acquires a state lock to protect the state from being written
+by multiple users at the same time. Please resolve the issue above and try
+again. For most commands, you can disable locking with the "-lock=false"
+flag, but this is not recommended.
+[code de sortie : 1]
+Alice : Apply complete! Resources: 1 added, 0 changed, 1 destroyed.
+[avec de la patience : Bob attend son tour]
+
+$ tofu -chdir=donnees/a-deux/bob apply -auto-approve -lock-timeout=60s -var version_donnees=5 | grep -E '^Apply|lock'
+Acquiring state lock. This may take a few moments...
+Apply complete! Resources: 1 added, 0 changed, 1 destroyed.
+Alice : Apply complete! Resources: 1 added, 0 changed, 1 destroyed.
+
+=== 4. L'état dans la base est-il chiffré ? (22:42:29)
+
+$ docker exec banc-tofu-etat psql -U postgres -Atc "select name, length(data), data like '%random_password%' as lisible from terraform_remote_state.states"
+default|1516|t
+
+=== Nettoyage (22:42:29)
+Destroy complete! Resources: 3 destroyed.
