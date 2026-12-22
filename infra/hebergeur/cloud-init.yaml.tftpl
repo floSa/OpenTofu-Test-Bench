@@ -1,0 +1,11 @@
+#cloud-config
+package_update: true
+package_upgrade: true
+packages: [docker.io, docker-compose-v2]
+write_files:
+  - {path: /opt/service-ia/app/app.py, encoding: b64, content: "${app_py}"}
+  - {path: /opt/service-ia/app/Dockerfile, encoding: b64, content: "${dockerfile}"}
+  - {path: /opt/service-ia/compose.yaml, encoding: b64, content: "${compose}"}
+  - {path: /opt/service-ia/demarrer.sh, encoding: b64, permissions: "0755", content: "${demarrer}"}
+runcmd:
+  - [/opt/service-ia/demarrer.sh, "${disque}"]

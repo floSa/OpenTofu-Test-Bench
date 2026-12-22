@@ -1,0 +1,23 @@
+services:
+  api:
+    build: app
+    restart: unless-stopped
+    mem_limit: 512m
+    environment:
+      MODELE: faux-modele-1
+      BASE_URL: postgresql://postgres:${MOT_DE_PASSE:?absent}@base:5432/postgres
+    ports: ["127.0.0.1:${PORT:-8000}:8000"]
+    depends_on:
+      base: {condition: service_healthy}
+  base:
+    image: postgres:17.12-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+    restart: unless-stopped
+    mem_limit: 1g
+    environment:
+      POSTGRES_PASSWORD: ${MOT_DE_PASSE:?absent}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes: ["${DONNEES:?absent}:/var/lib/postgresql/data"]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -h 127.0.0.1 -U postgres]
+      interval: 2s
+      retries: 60
