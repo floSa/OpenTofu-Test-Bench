@@ -15,7 +15,6 @@ services:
     mem_limit: 1g
     environment:
       POSTGRES_PASSWORD: ${MOT_DE_PASSE:?absent}
-      PGDATA: /var/lib/postgresql/data/pgdata
     volumes: ["${DONNEES:?absent}:/var/lib/postgresql/data"]
     healthcheck:
       test: [CMD-SHELL, pg_isready -h 127.0.0.1 -U postgres]
