@@ -38,7 +38,7 @@ Faire un module à la **deuxième** utilisation, pas avant. Avec un seul appelan
 ## Deux environnements
 
 **Étape 1. Créer les deux**
-L'API est construite puis lancée deux fois ; compter environ 1 Go de mémoire au plus.
+L'API est construite puis lancée deux fois ; compter 1,5 Go de mémoire au plus.
 
 ```bash
 tofu -chdir=infra/environnements/essai init

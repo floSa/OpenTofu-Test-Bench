@@ -14,7 +14,7 @@
 | les fichiers sont valides et leurs règles de sécurité testées | la création d'une vraie machine chez Hetzner |
 | le vrai fournisseur Hetzner crée, remplace et détruit tout, face à une **imitation locale** de l'hébergeur | l'acceptation de la commande par l'hébergeur : stock, droits, prix |
 | le fichier de premier démarrage est accepté par l'outil d'Ubuntu qui le lira | l'installation de Docker sur une vraie machine, le montage du vrai disque |
-| les fichiers qu'il dépose lancent le service (sur la machine d'essai) | le tunnel SSH et la facture |
+| les fichiers qu'il dépose lancent le service (sur la machine d'essai) | le redémarrage de la machine, le tunnel SSH et la facture |
 
 ## Les mêmes idées, d'autres ressources
 
@@ -50,8 +50,8 @@ Le quatrième point s'écrit dans `infra/hebergeur/variables.tf`. Après une adr
 
 ```hcl
 validation {
-  condition     = can(cidrnetmask(var.adresse_admin)) && !endswith(var.adresse_admin, "/0")
-  error_message = "Écrire une adresse IPv4 suivie de /32. L'ouverture à tout Internet (/0) est refusée."
+  condition     = can(cidrnetmask(var.adresse_admin)) && endswith(var.adresse_admin, "/32")
+  error_message = "Écrire une seule adresse IPv4, suivie de /32. Toute ouverture plus large est refusée."
 }
 ```
 
@@ -82,8 +82,9 @@ tofu -chdir=infra/hebergeur test
   run "refuse_tout_internet"... pass
   run "refuse_hors_europe"... pass
   run "refuse_grosse_machine"... pass
+  run "refuse_la_moitie_d_internet"... pass
 
-Success! 6 passed, 0 failed.
+Success! 7 passed, 0 failed.
 ```
 
 Un fournisseur **simulé** (`mock_provider`) répond à la place de Hetzner : aucun appel, aucune clé, une seconde. Un message « left behind forgotten instances » s'affiche aussi : c'est `destroy = false` qui s'applique au disque imaginaire du test.
@@ -116,7 +117,7 @@ Cette partie n'a pas été exécutée.
    read -rs HCLOUD_TOKEN && export HCLOUD_TOKEN
    ```
 
-4. Créer une clé SSH si besoin (`ssh-keygen -t ed25519`), puis renseigner les deux variables. `curl -4 https://ifconfig.me` donne son adresse publique.
+4. Créer une clé SSH si besoin (`ssh-keygen -t ed25519`), puis renseigner les deux variables. `curl -4 https://ifconfig.me` donne son adresse publique : la mettre à la place de `203.0.113.7`, en gardant `/32`. Une fausse adresse interdirait l'accès à une machine déjà facturée.
 
    ```bash
    export TF_VAR_cle_ssh_publique="$(cat ~/.ssh/id_ed25519.pub)"
@@ -127,7 +128,7 @@ Cette partie n'a pas été exécutée.
    ```
 
 5. Lire d'abord le [chapitre 07](07-secrets-et-chiffrement.md) et placer son fichier `chiffrement.tf` dans `infra/hebergeur/`. Puis lancer `service/appliquer.sh infra/hebergeur`, **lire le plan**, et taper `oui`. La facturation commence là.
-6. Attendre quelques minutes. À la fin de l'étape précédente, une ligne `tunnel = "ssh -N -L ..."` s'est affichée : copier la commande entre guillemets et la lancer. Elle ne rend pas la main, c'est normal. Dans un second terminal : `curl http://127.0.0.1:18200/sante`. En cas de silence, se connecter par `ssh root@<adresse_ip>` et lire `/var/log/cloud-init-output.log`.
+6. Attendre quelques minutes. À la fin de l'étape précédente, une ligne `tunnel = "ssh -N -L ..."` s'est affichée : copier la commande entre guillemets et la lancer. Elle ne rend pas la main, c'est normal. Dans un second terminal : `curl http://127.0.0.1:18200/sante`. En cas de silence, se connecter par `ssh root@<adresse>` (l'adresse est donnée par `tofu -chdir=infra/hebergeur output adresse_ip`) et lire `/var/log/cloud-init-output.log`.
 7. Détruire : `service/appliquer.sh infra/hebergeur --detruire`. La commande se termine par un message d'erreur annonçant un objet « forgotten » : c'est le disque. Le supprimer dans la console, protection retirée, quand les données ne servent plus.
 8. Vérifier dans la console qu'il ne reste rien, puis révoquer la clé d'accès.
 

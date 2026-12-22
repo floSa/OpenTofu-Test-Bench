@@ -7,7 +7,7 @@
 
 <!-- sans-capture : outil en ligne de commande -->
 
-Pour tout rejouer (environ trois minutes), détruire le service du chapitre 03, puis lancer l'essai :
+Pour tout rejouer (environ trois minutes, sorties raccourcies ci-dessous), détruire le service du chapitre 03, puis lancer l'essai :
 
 ```bash
 service/appliquer.sh infra/local --detruire
@@ -73,13 +73,13 @@ Le titre parle de verrou, la cause est plus bas. Désactiver le verrou, comme le
 | Geste fait à la main | Ce que dit le plan |
 |---|---|
 | `docker rm -f banc-tofu-api` | `1 to add` : l'API sera recréée. Appliquer répare tout, les questions sont là |
-| `docker update --memory 256m banc-tofu-api` | `memory = 256 -> 512` : le réglage à la main sera **annulé** |
+| `docker update --memory 256m --memory-swap 256m banc-tofu-api` | `memory = 256 -> 512` : le réglage à la main sera **annulé** |
 | une table ajoutée dans la base | `No changes` |
 | un conteneur ajouté à la main dans le même réseau | `No changes` |
 
 Deux leçons. Une réparation d'urgence faite à la main sera effacée par le prochain qui applique : la reporter aussitôt dans les fichiers. Et `No changes` ne veut pas dire « tout va bien » : seulement « ce que je connais n'a pas bougé ». Un port ouvert ou une machine créés à la main dans la console restent invisibles.
 
-**Remède** : un plan automatique chaque nuit. Avec `-detailed-exitcode`, la commande rend le code 2 s'il y a un écart, 0 sinon.
+**Remède** : `tofu plan -refresh-only` montre ces écarts seuls. Mieux, un plan automatique chaque nuit. Avec `-detailed-exitcode`, la commande rend le code 2 s'il y a un écart, 0 sinon.
 
 ## Renommer une ressource
 
@@ -104,16 +104,22 @@ Apply complete! Resources: 2 added, 0 changed, 0 destroyed.
 
 **La base est vide.** L'API répond « ok », le plan suivant dit `No changes`, tout est vert. Seul le compteur, passé de 2 à 0, raconte la perte.
 
-**Remède : le bloc `moved`**, qui annonce le changement de nom.
+**Remède : un bloc `moved` par ressource renommée**, dans n'importe quel fichier `.tf` du dossier. Il annonce le changement de nom.
 
 ```hcl
 moved {
   from = docker_volume.donnees
   to   = docker_volume.donnees_base
 }
+
+moved {
+  from = docker_container.base
+  to   = docker_container.postgres
+}
 ```
 
 ```text
+  # docker_container.base has moved to docker_container.postgres
   # docker_volume.donnees has moved to docker_volume.donnees_base
 Plan: 0 to add, 0 to change, 0 to destroy.
 ```
@@ -124,9 +130,20 @@ Plan: 0 to add, 0 to change, 0 to destroy.
 |---|---|---|
 | `prevent_destroy = true` | oui, le plan échoue | **non** : la protection disparaît avec l'ancien nom |
 | `destroy = false` (OpenTofu 1.12 et suivants) | oui : la ressource est oubliée, pas effacée | oui : `1 to forget`, le contenu est intact |
-| le garde-fou du dépôt, `relire_plan.py` | oui, sauf avec l'option `--detruire` | oui : `REFUSÉ docker_volume.donnees : destruction de données` |
+| le garde-fou du dépôt, `relire_plan.py` | oui si l'on passe par `service/appliquer.sh`, sauf avec `--detruire` ; un `tofu destroy` tapé directement lui échappe | oui : `REFUSÉ docker_volume.donnees : destruction de données` |
 
-Beaucoup de tutoriels s'arrêtent à `prevent_destroy`. Pour une base, préférer `destroy = false` **et** un contrôle automatique du plan, **et** une sauvegarde.
+Beaucoup de tutoriels s'arrêtent à `prevent_destroy`. Pour une base, préférer `destroy = false` **et** un contrôle automatique du plan, **et** une sauvegarde. Le réglage se place dans la ressource, à l'intérieur d'un bloc `lifecycle` :
+
+```hcl
+resource "docker_volume" "donnees" {
+  name = "banc-tofu-donnees"
+  lifecycle {
+    destroy = false
+  }
+}
+```
+
+L'appliquer avant de renommer. Ensuite, supprimer le volume pour de bon se fait à la main.
 
 ## Appliquer un plan devenu vieux
 

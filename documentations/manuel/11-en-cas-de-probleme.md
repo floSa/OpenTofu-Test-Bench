@@ -16,7 +16,7 @@ Ce titre recouvre quatre causes. **Lire la suite du message** avant tout.
 | `decryption failed` | mauvaise phrase de passe, ou état abîmé | vérifier la phrase, puis reprendre une copie |
 | `could not be parsed as JSON` | état modifié à la main ou écriture coupée | reprendre une copie |
 
-Avec un stockage S3, un verrou peut survivre à un ordinateur éteint brutalement. S'assurer que personne ne travaille, puis `tofu force-unlock <ID>`. PostgreSQL libère le sien tout seul.
+Avec un stockage S3, un verrou peut survivre à un ordinateur éteint brutalement. S'assurer que personne ne travaille, puis `tofu -chdir=<dossier> force-unlock <ID>`. PostgreSQL libère le sien tout seul.
 
 ## Autres messages
 
@@ -38,6 +38,10 @@ Avec un stockage S3, un verrou peut survivre à un ordinateur éteint brutalemen
 | toujours les mêmes, juste après avoir appliqué | une valeur choisie par le système, absente des fichiers : l'écrire ([chapitre 04](04-modifier-detruire-recreer.md#une-surprise-fréquente--le-plan-qui-ne-se-calme-jamais)) |
 | une valeur revient en arrière | changement fait à la main, ou variable donnée par `-var` la fois précédente |
 | tout est à créer | mauvais dossier, ou état absent : **ne pas appliquer** |
+
+## Une ressource est abîmée et il faut la refaire
+
+`tofu -chdir=<dossier> plan -replace=docker_container.api` annonce sa destruction et sa recréation ; `service/appliquer.sh <dossier> -replace=docker_container.api` les exécute. Ne jamais le faire sur un disque de données.
 
 ## Le service ne répond pas alors qu'OpenTofu a réussi
 

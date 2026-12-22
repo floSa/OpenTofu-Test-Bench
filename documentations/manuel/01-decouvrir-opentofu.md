@@ -62,7 +62,7 @@ Terraform est l'outil d'origine. En août 2023, son éditeur HashiCorp, racheté
 | Vendre un produit concurrent des offres payantes d'IBM | autorisé | interdit ; chaque version redevient libre (MPL 2.0) au bout de quatre ans |
 | Qui décide | une fondation | une entreprise |
 | Chiffrer le fichier d'état avant de l'enregistrer | intégré depuis la 1.7 | selon le lieu de stockage ; en local, le fichier est en clair |
-| Oublier une ressource sans la détruire, par un réglage de la ressource (`destroy = false`) | depuis la 1.12 | par un bloc `removed` |
+| Oublier une ressource sans la détruire, par un réglage de la ressource (`destroy = false`) | depuis la 1.12 | depuis la 1.16 |
 | Règles de contrôle intégrées, recherche de ressources existantes | non | oui (`policy` depuis la 1.17, `query` depuis la 1.14) |
 | Secrets qui ne passent jamais par l'état | depuis la 1.11 | depuis les 1.10 et 1.11 |
 
@@ -70,7 +70,7 @@ Pour quelqu'un qui installe des services pour lui ou pour ses clients, la licenc
 
 ## Quelle machine
 
-Un Linux, ou Windows 11 avec WSL2 (le Linux intégré à Windows). OpenTofu est un seul fichier ; les exemples de ce manuel demandent Docker, 1 Go de mémoire libre et environ 1 Go de disque.
+Un Linux, ou Windows 11 avec WSL2 (le Linux intégré à Windows). OpenTofu est un seul fichier ; les exemples de ce manuel demandent Docker, 1,5 Go de mémoire libre et environ 1 Go de disque.
 
 ---
 *Version décrite : OpenTofu 1.13.13, essais du 24 décembre 2026. Sources des licences et des dates : [rapport d'essais](../annexes/A6-rapport-d-essais.md#sources).*
