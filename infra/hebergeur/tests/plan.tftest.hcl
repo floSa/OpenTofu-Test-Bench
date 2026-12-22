@@ -47,7 +47,6 @@ run "donnees_protegees" {
 
 run "premier_demarrage" {
   command = apply # avec le fournisseur simulé : rien n'est créé
-  variables { proteger_donnees = false }
   assert {
     condition     = length(hcloud_server.api.user_data) < 32768
     error_message = "Hetzner refuse un cloud-init de plus de 32 Kio."

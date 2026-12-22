@@ -16,6 +16,7 @@ resource "hcloud_firewall" "machine" {
 }
 
 # Le disque des données vit plus longtemps que la machine.
+# delete_protection protège des gestes dans la console, pas d'OpenTofu : le fournisseur lève ce verrou lui-même.
 resource "hcloud_volume" "donnees" {
   name              = "${var.nom}-donnees"
   size              = 10
@@ -24,7 +25,8 @@ resource "hcloud_volume" "donnees" {
   delete_protection = true
 
   lifecycle {
-    prevent_destroy = var.proteger_donnees
+    # OpenTofu oublie le disque au lieu de l'effacer, même si ce bloc est renommé ou supprimé.
+    destroy = false
   }
 }
 
