@@ -98,11 +98,11 @@ Pour OpenTofu, un nouveau nom est une nouvelle ressource, et l'ancienne n'a plus
 Apply complete! Resources: 2 added, 0 changed, 0 destroyed.
 ```
 
-```text
-{"etat":"ok","modele":"faux-modele-1","questions":0}
-```
+**La base est vide.** L'API répond « ok », le plan suivant dit `No changes`, tout est vert. Seul le compteur de questions, passé de 2 à 0, raconte la perte.
 
-**La base est vide.** L'API répond « ok », le plan suivant dit `No changes`, tout est vert. Seul le compteur, passé de 2 à 0, raconte la perte.
+L'essai a été répété six fois de suite, avec six pertes. Lors d'un autre passage, sur une machine chargée, les données ont survécu : le nouveau conteneur avait pris le volume avant que l'ancien soit effacé, et Docker a refusé de supprimer un volume en service. OpenTofu mène plusieurs opérations de front et leur ordre n'est pas garanti. Une chance n'est pas une protection : le plan suivant proposait encore de détruire le volume.
+
+Changer le nom **dans Docker** (`name = "banc-tofu-donnees-base"`) est pire : le volume est remplacé du premier coup, sans aucune erreur, et la base est vide. Le bloc `moved` n'y peut rien ; il faut copier les données. Le plan le dit par `# forces replacement`.
 
 **Remède : un bloc `moved` par ressource renommée**, dans n'importe quel fichier `.tf` du dossier. Il annonce le changement de nom.
 

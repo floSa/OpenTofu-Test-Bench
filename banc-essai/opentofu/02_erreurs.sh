@@ -114,6 +114,10 @@ cp -r infra/local/main.tf $D/main.tf; cp donnees/erreurs/etat-sain.json $D/terra
 montrer "curl -s $A/sante"
 sed -i 's/"docker_volume" "donnees"/"docker_volume" "donnees_base"/; s/docker_volume\.donnees\./docker_volume.donnees_base./; s/"docker_container" "base"/"docker_container" "postgres"/; s/docker_container\.base/docker_container.postgres/' $D/main.tf
 montrer "tofu -chdir=$D plan | grep -E '$F'"
+echo "[les deux mêmes renommages, chacun avec son bloc moved]"
+printf 'moved {\n  from = docker_volume.donnees\n  to   = docker_volume.donnees_base\n}\nmoved {\n  from = docker_container.base\n  to   = docker_container.postgres\n}\n' > $D/moved.tf
+montrer "tofu -chdir=$D plan | grep -E '$F|moved'"
+rm $D/moved.tf; echo "[sans ces blocs, appliquer, puis relancer après l'erreur]"
 appliquer; appliquer; attendre
 montrer "curl -s -m 10 $A/sante"
 montrer "tofu -chdir=$D plan | grep -E '$F'"

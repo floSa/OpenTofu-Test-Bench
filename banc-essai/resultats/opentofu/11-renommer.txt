@@ -1,0 +1,48 @@
+
+=== Changer les noms dans les fichiers seulement (23:08:23)
+tour 1
+    application 1 : Error: Unable to create container: Error response from daemon: Conf
+    application 2 : Apply complete! Resources: 2 added, 0 changed, 0 destroyed.
+  questions : 2 avant, 0 après ; plan suivant : No changes. Your infrastructure matches the configuration.
+tour 2
+    application 1 : Error: Unable to create container: Error response from daemon: Conf
+    application 2 : Apply complete! Resources: 2 added, 0 changed, 0 destroyed.
+  questions : 2 avant, 0 après ; plan suivant : No changes. Your infrastructure matches the configuration.
+tour 3
+    application 1 : Error: Unable to create container: Error response from daemon: Conf
+    application 2 : Apply complete! Resources: 2 added, 0 changed, 0 destroyed.
+  questions : 2 avant, 0 après ; plan suivant : No changes. Your infrastructure matches the configuration.
+tour 4
+    application 1 : Error: Unable to create container: Error response from daemon: Conf
+    application 2 : Apply complete! Resources: 2 added, 0 changed, 0 destroyed.
+  questions : 2 avant, 0 après ; plan suivant : No changes. Your infrastructure matches the configuration.
+tour 5
+    application 1 : Error: Unable to create container: Error response from daemon: Conf
+    application 2 : Apply complete! Resources: 2 added, 0 changed, 0 destroyed.
+  questions : 2 avant, 0 après ; plan suivant : No changes. Your infrastructure matches the configuration.
+tour 6
+    application 1 : Error: Unable to create container: Error response from daemon: Conf
+    application 2 : Apply complete! Resources: 2 added, 0 changed, 0 destroyed.
+  questions : 2 avant, 0 après ; plan suivant : No changes. Your infrastructure matches the configuration.
+
+=== Changer le nom du volume dans Docker (réglage name) (23:11:31)
+tour 1
+  # docker_container.base must be replaced
+          - volume_name    = "banc-tofu-donnees" -> null
+          + volume_name    = "banc-tofu-donnees-base"
+  # docker_volume.donnees must be replaced
+      ~ name        = "banc-tofu-donnees" -> "banc-tofu-donnees-base" # forces replacement
+Plan: 2 to add, 0 to change, 2 to destroy.
+    application 1 : Apply complete! Resources: 2 added, 0 changed, 2 destroyed.
+    application 2 : Apply complete! Resources: 0 added, 0 changed, 0 destroyed.
+  questions : 2 avant, 0 après ; plan suivant : No changes. Your infrastructure matches the configuration.
+tour 2
+  # docker_container.base must be replaced
+          - volume_name    = "banc-tofu-donnees" -> null
+          + volume_name    = "banc-tofu-donnees-base"
+  # docker_volume.donnees must be replaced
+      ~ name        = "banc-tofu-donnees" -> "banc-tofu-donnees-base" # forces replacement
+Plan: 2 to add, 0 to change, 2 to destroy.
+    application 1 : Apply complete! Resources: 2 added, 0 changed, 2 destroyed.
+    application 2 : Apply complete! Resources: 0 added, 0 changed, 0 destroyed.
+  questions : 2 avant, 0 après ; plan suivant : No changes. Your infrastructure matches the configuration.
