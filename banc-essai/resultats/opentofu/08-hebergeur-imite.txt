@@ -1,0 +1,73 @@
+
+=== Créer (22:46:00)
+
+$ timeout 120 tofu -chdir=donnees/imite/hebergeur apply -auto-approve | grep -E '^  #|^Plan|^No changes|^Apply|Error:|existe|user_data|^tunnel|Destroy|forgotten'
+  # hcloud_firewall.machine will be created
+  # hcloud_server.api will be created
+      + user_data                  = (known after apply)
+  # hcloud_ssh_key.admin will be created
+  # hcloud_volume.donnees will be created
+  # hcloud_volume_attachment.donnees will be created
+Plan: 5 to add, 0 to change, 0 to destroy.
+Apply complete! Resources: 5 added, 0 changed, 0 destroyed.
+tunnel = "ssh -N -L 18200:127.0.0.1:8000 root@203.0.113.10"
+
+$ tofu -chdir=donnees/imite/hebergeur plan | grep -E '^  #|^Plan|^No changes|^Apply|Error:|existe|user_data|^tunnel|Destroy|forgotten'
+No changes. Your infrastructure matches the configuration.
+
+=== Changer le code de l'API : la machine est remplacée, pas le disque (22:46:01)
+
+$ tofu -chdir=donnees/imite/hebergeur plan | grep -E '^  #|^Plan|^No changes|^Apply|Error:|existe|user_data|^tunnel|Destroy|forgotten'
+  # hcloud_server.api must be replaced
+      ~ user_data                  = "95y43Bz2C8xICI8I03GQnarUDVw=" -> "k2MogbpKvM1+C6UXOAKNGm3Ca70=" # forces replacement
+  # hcloud_volume_attachment.donnees must be replaced
+Plan: 2 to add, 0 to change, 2 to destroy.
+
+$ timeout 120 tofu -chdir=donnees/imite/hebergeur apply -auto-approve | grep -E '^Apply|Error:'
+Apply complete! Resources: 2 added, 0 changed, 2 destroyed.
+
+=== Renommer le disque dans les fichiers (22:46:02)
+
+$ tofu -chdir=donnees/imite/hebergeur plan | grep -E '^  #|^Plan|^No changes|^Apply|Error:|existe|user_data|^tunnel|Destroy|forgotten'
+  # hcloud_server.api must be replaced
+      ~ user_data                  = "k2MogbpKvM1+C6UXOAKNGm3Ca70=" # forces replacement -> (known after apply) # forces replacement
+  # hcloud_volume.base will be created
+  # hcloud_volume.donnees will be removed from the OpenTofu state but will not be destroyed 
+  # hcloud_volume_attachment.donnees must be replaced
+Plan: 3 to add, 0 to change, 2 to destroy, 1 to forget.
+
+$ timeout 120 tofu -chdir=donnees/imite/hebergeur apply -auto-approve 2>&1 | grep -E '^Apply|Error:|existe'
+Error: volumes service-ia-donnees existe déjà (uniqueness_error)
+
+$ curl -s http://127.0.0.1:18208/v1/volumes | python3 -c "import sys,json;print([(v['id'],v['name'],v['protection']) for v in json.load(sys.stdin)['volumes']])"
+[(1003, 'service-ia-donnees', {'delete': True})]
+
+=== La protection « delete_protection » seule, sans destroy = false (22:46:03)
+Apply complete! Resources: 5 added, 0 changed, 0 destroyed.
+
+$ timeout 120 tofu -chdir=donnees/imite/hebergeur destroy -auto-approve 2>&1 | grep -E 'Destroy|Error:'
+hcloud_volume_attachment.donnees: Destroying... [id=1001]
+hcloud_server.api: Destroying... [id=1008]
+hcloud_firewall.machine: Destroying... [id=1003]
+hcloud_volume.donnees: Destroying... [id=1001]
+hcloud_ssh_key.admin: Destroying... [id=1005]
+Error: protégé contre la suppression (protected)
+
+$ grep -E 'volumes/[0-9]+(/actions/change_protection)? ' donnees/imite/appels.txt | tail -3
+DELETE /v1/volumes/1001 423
+DELETE /v1/volumes/1001 423
+DELETE /v1/volumes/1001 423
+
+=== Avec destroy = false : tout détruire, sauf le disque (22:46:36)
+Apply complete! Resources: 5 added, 0 changed, 0 destroyed.
+
+$ timeout 120 tofu -chdir=donnees/imite/hebergeur destroy -auto-approve 2>&1 | grep -E 'Destroy|Error:|^Plan'
+Plan: 0 to add, 0 to change, 4 to destroy, 1 to forget.
+hcloud_volume_attachment.donnees: Destroying... [id=1001]
+hcloud_server.api: Destroying... [id=1008]
+hcloud_ssh_key.admin: Destroying... [id=1003]
+hcloud_firewall.machine: Destroying... [id=1005]
+Error: Destroy was successful but left behind forgotten instances
+
+$ curl -s http://127.0.0.1:18208/v1/volumes | python3 -c "import sys,json;print([v['name'] for v in json.load(sys.stdin)['volumes']])"
+['service-ia-donnees']
