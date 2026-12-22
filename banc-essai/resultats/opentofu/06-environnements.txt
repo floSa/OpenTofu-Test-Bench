@@ -1,0 +1,76 @@
+
+=== Créer les deux environnements (22:42:41)
+
+$ service/appliquer.sh infra/environnements/essai | grep -E '^Apply|plan accepté|REFUSÉ|plan refusé|^  (create|delete|update)'
+  create          module.service.docker_container.api
+  create          module.service.docker_container.base
+  create          module.service.docker_image.api
+  create          module.service.docker_image.postgres
+  create          module.service.docker_network.prive
+  create          module.service.docker_volume.donnees
+  create          module.service.random_password.base
+plan accepté
+Apply complete! Resources: 7 added, 0 changed, 0 destroyed.
+
+$ service/appliquer.sh infra/environnements/production | grep -E '^Apply|plan accepté|REFUSÉ|plan refusé|^  (create|delete|update)'
+  create          module.service.docker_container.api
+  create          module.service.docker_container.base
+  create          module.service.docker_image.api
+  create          module.service.docker_image.postgres
+  create          module.service.docker_network.prive
+  create          module.service.docker_volume.donnees
+  create          module.service.random_password.base
+plan accepté
+Apply complete! Resources: 7 added, 0 changed, 0 destroyed.
+
+$ docker ps --filter name=banc-tofu- --format '{{.Names}}  {{.Ports}}' | sort
+banc-tofu-essai-api  127.0.0.1:18201->8000/tcp
+banc-tofu-essai-base  5432/tcp
+banc-tofu-production-api  127.0.0.1:18202->8000/tcp
+banc-tofu-production-base  5432/tcp
+
+$ curl -s http://127.0.0.1:18201/sante; echo; curl -s http://127.0.0.1:18202/sante
+{"etat":"ok","modele":"faux-modele-2","questions":0,"conteneur":"8c41b8cf64d0"}
+{"etat":"ok","modele":"faux-modele-1","questions":0,"conteneur":"3240d60940d4"}
+$ docker inspect -f '{{.Name}} {{.HostConfig.Memory}}' banc-tofu-essai-api banc-tofu-production-api
+/banc-tofu-essai-api 268435456
+/banc-tofu-production-api 536870912
+
+=== Le garde-fou refuse de détruire des données sans accord explicite (22:43:08)
+
+$ tofu -chdir=infra/environnements/production show -json d.tfplan | python3 service/relire_plan.py
+  delete          module.service.docker_container.api
+  delete          module.service.docker_container.base
+  delete          module.service.docker_image.api
+  delete          module.service.docker_image.postgres
+  delete          module.service.docker_network.prive
+  delete          module.service.docker_volume.donnees
+  delete          module.service.random_password.base
+REFUSÉ  module.service.docker_volume.donnees : destruction de données
+plan refusé
+[code de sortie : 1]
+
+=== Détruire l'essai, la production ne bouge pas (22:43:12)
+
+$ service/appliquer.sh infra/environnements/essai --detruire | grep -E '^Apply|plan accepté|REFUSÉ|plan refusé|^  (create|delete|update)'
+  delete          module.service.docker_container.api
+  delete          module.service.docker_container.base
+  delete          module.service.docker_image.api
+  delete          module.service.docker_image.postgres
+  delete          module.service.docker_network.prive
+  delete          module.service.docker_volume.donnees
+  delete          module.service.random_password.base
+plan accepté
+Apply complete! Resources: 0 added, 0 changed, 7 destroyed.
+
+$ docker ps --filter name=banc-tofu- --format '{{.Names}}' | sort
+banc-tofu-production-api
+banc-tofu-production-base
+
+$ curl -s http://127.0.0.1:18202/sante
+{"etat":"ok","modele":"faux-modele-1","questions":1,"conteneur":"3240d60940d4"}
+$ tofu -chdir=infra/environnements/production plan | grep -E '^No changes|^Plan'
+No changes. Your infrastructure matches the configuration.
+
+=== Nettoyage (22:43:22)
+Apply complete! Resources: 0 added, 0 changed, 7 destroyed.
