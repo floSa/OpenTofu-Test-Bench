@@ -12,6 +12,7 @@ Chaque script affiche ses commandes et leurs sorties. Le lancer depuis la racine
 | `opentofu/06_environnements.sh` | module, essai et production | 1 min |
 | `opentofu/07_oublier_sans_detruire.sh` | `destroy = false` face à un renommage | 10 s |
 | `opentofu/08_hebergeur_imite.sh` | cycle complet chez un hébergeur imité | 1 à 2 min |
+| `opentofu/09_controle.sh` | contrôle automatique, ses refus, restes sur la machine | 10 s |
 
 Exemple, en gardant la sortie :
 

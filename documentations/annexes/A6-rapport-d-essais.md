@@ -35,11 +35,12 @@ Chaque essai est un script de `banc-essai/opentofu/`, qui affiche la commande pu
 | 9 | La base ne démarre pas sur le disque monté | dossier parent illisible pour l'utilisateur `postgres` | monter le dossier des données lui-même | 05 | [Vérifié] pendant la mise au point |
 | 10 | `delete_protection` arrête aussi OpenTofu, à l'inverse de la documentation du fournisseur | le code 1.72.0 ne lève pas le verrou du disque | retirer la protection à la main pour supprimer | 05 | [Vérifié] sur imitation et dans le code |
 | 11 | `tofu destroy` se termine par une erreur alors qu'il a réussi | `destroy = false` laisse un objet | normal ; `-suppress-forget-errors` pour un script | 05, 11 | [Vérifié] |
-| 12 | L'image de PostgreSQL disparaît pour les autres projets | une image gérée est supprimée avec le reste | `keep_locally = true` | 03 | [Source] ; la conservation est [Vérifié] |
+| 12 | Après un redémarrage, base vide si le disque n'est pas encore monté | Docker démarre avant le disque et crée un dossier vide | Docker attend le disque (`RequiresMountsFor`), et le dossier absent est refusé | 05 | [À tester] sur une vraie machine |
+| 13 | L'image de PostgreSQL disparaît pour les autres projets | une image gérée est supprimée avec le reste | `keep_locally = true` | 03 | [Source] ; la conservation est [Vérifié] |
 
 ## 3. Non testé
 
-- Toute création chez un vrai hébergeur : compte, stock, démarrage de la machine, montage du disque, tunnel SSH, facture [À tester].
+- Toute création chez un vrai hébergeur : compte, stock, démarrage puis redémarrage de la machine, montage du disque, tunnel SSH, facture [À tester].
 - État partagé dans un stockage S3, et son verrou [À tester].
 - Ressources « ephemeral », réglages « write-only », service de clés (KMS) [À tester].
 - Contrôle automatique sur GitHub [À tester].
@@ -62,7 +63,7 @@ Pages et fichiers lus le 24 décembre 2026.
 | Licence d'OpenTofu | <https://github.com/opentofu/opentofu/blob/main/LICENSE> |
 | OpenTofu à la CNCF, niveau « sandbox », 23 avril 2025 | <https://github.com/cncf/landscape/blob/master/landscape.yml> |
 | Nouveautés d'OpenTofu : chiffrement (1.7), « ephemeral » (1.11), `destroy` et `prevent_destroy` variable (1.12) | <https://opentofu.org/docs/v1.7/intro/whats-new/>, <https://opentofu.org/docs/v1.11/intro/whats-new/>, <https://github.com/opentofu/opentofu/blob/v1.12/CHANGELOG.md> |
-| Nouveautés de Terraform : `query` (1.14), `policy` (1.17), « ephemeral » (1.10), « write-only » (1.11) | <https://github.com/hashicorp/terraform/blob/v1.17/CHANGELOG.md> et les versions précédentes |
+| Nouveautés de Terraform : `query` (1.14), `destroy = false` (1.16), `policy` (1.17), « ephemeral » (1.10), « write-only » (1.11) | <https://github.com/hashicorp/terraform/blob/v1.17/CHANGELOG.md> et les versions précédentes |
 | État de Terraform en clair en local | <https://developer.hashicorp.com/terraform/language/state/sensitive-data> |
 | Chiffrement de l'état | <https://opentofu.org/docs/language/state/encryption/> |
 | Limite de `prevent_destroy`, réglage `destroy` | <https://opentofu.org/docs/language/resources/behavior/> |

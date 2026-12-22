@@ -21,4 +21,4 @@ OpenTofu n'a pas d'écran : la carte liste ses commandes, relevées par `tofu -h
 | `console` | essaie une expression | Non couvert : utilisé seulement par l'essai 05 |
 | `graph`, `providers`, `metadata`, `get` | informations et téléchargements | Non couvert : usage occasionnel |
 | `login`, `logout` | registre ou service distant | Non couvert : demande un compte |
-| `refresh`, `taint`, `untaint` | anciennes façons de faire | Non couvert : `plan -refresh-only` (06) et `-replace` les remplacent |
+| `refresh`, `taint`, `untaint` | anciennes façons de faire | Non couvert : `plan -refresh-only` (06) et `-replace` (11) les remplacent |

@@ -22,8 +22,8 @@
 | Créer les 7 ressources, service prêt | 12,2 s | [Vérifié] [`01`](../../banc-essai/resultats/opentofu/01-cycle-de-vie.txt) |
 | Relancer sans changement (plan, garde-fou, application) | 2,7 s | [Vérifié] même fichier |
 | Remplacer l'API | environ 4 s d'absence | [Vérifié] même fichier, 1 s de destruction et 3 s de création |
-| Détruire puis recréer | moins de 25 s | [Vérifié] même fichier, d'après les heures affichées |
-| `service/controle.sh` | 3,5 s | [Vérifié] mesuré une fois avec `time`, sortie non conservée |
+| Détruire puis recréer | environ 22 s | [Estimation] 10 s entre deux heures affichées, plus la durée d'une création |
+| `service/controle.sh` | 3,5 s | [Vérifié] [`09`](../../banc-essai/resultats/opentofu/09-controle.txt) |
 
 ## 2. Ce que chaque essai prouve
 
@@ -37,6 +37,7 @@
 | Hébergeur, sans compte | plan correct, premier démarrage accepté et rejoué | [`05`](../../banc-essai/resultats/opentofu/05-hebergeur.txt) |
 | Environnements | détruire l'essai ne touche pas la production | [`06`](../../banc-essai/resultats/opentofu/06-environnements.txt) |
 | `destroy = false` | protège d'un renommage, là où `prevent_destroy` échoue | [`07`](../../banc-essai/resultats/opentofu/07-oublier-sans-detruire.txt) |
+| Contrôle automatique | tests simulés, garde-fou, limite de `validate`, rien ne reste sur la machine | [`09`](../../banc-essai/resultats/opentofu/09-controle.txt) |
 | Hébergeur imité | cycle complet du vrai fournisseur, disque conservé | [`08`](../../banc-essai/resultats/opentofu/08-hebergeur-imite.txt) |
 
 ## 3. Cas négatifs
