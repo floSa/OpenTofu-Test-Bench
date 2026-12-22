@@ -1,0 +1,78 @@
+
+=== 1. Sans chiffrement (22:41:18)
+Apply complete! Resources: 3 added, 0 changed, 0 destroyed.
+mot de passe trouvé en clair dans l'état : 1 ligne(s)
+
+=== 2. Chiffrer un état qui existe (22:41:24)
+
+$ tofu -chdir=donnees/chiffrement plan | grep -E '^No changes|^Plan|^Apply|Error|│|passphrase|decrypt'
+No changes. Your infrastructure matches the configuration.
+après un plan seul, mot de passe en clair : 1 ligne(s)
+
+$ tofu -chdir=donnees/chiffrement apply -auto-approve | grep -E '^No changes|^Plan|^Apply|Error|│|passphrase|decrypt'
+No changes. Your infrastructure matches the configuration.
+Apply complete! Resources: 0 added, 0 changed, 0 destroyed.
+après apply sans changement, mot de passe en clair : 0 ligne(s)
+
+$ head -c 300 donnees/chiffrement/terraform.tfstate
+{"serial":2,"lineage":"1f5227f1-9eae-fcd7-9256-2200fcc3c36b","meta":{"key_provider.pbkdf2.phrase":"eyJzYWx0IjoidDFUMnV6VFY1ZkZ5UGY0dXpMZVhneWpOek96WjJsZDR5NzJiaVBWMGFXYz0iLCJpdGVyYXRpb25zIjo2MDAwMDAsImhhc2hfZnVuY3Rpb24iOiJzaGE1MTIiLCJrZXlfbGVuZ3RoIjozMn0="},"encrypted_data":"seG/kvRA7yN8MhnbLdhpBRpU
+dans la copie terraform.tfstate.backup : 0 ligne(s)
+
+=== 3. Retirer le repli : seul un état chiffré est accepté (22:41:26)
+
+$ tofu -chdir=donnees/chiffrement plan | grep -E '^No changes|^Plan|^Apply|Error|│|passphrase|decrypt'
+No changes. Your infrastructure matches the configuration.
+
+=== 4. Mauvaise phrase de passe, ou phrase perdue (22:41:28)
+
+$ TF_VAR_phrase=une-autre-phrase-de-passe tofu -chdir=donnees/chiffrement plan
+Acquiring state lock. This may take a few moments...
+
+Error: Error acquiring the state lock
+
+Error message: failed to write backup file: decryption failed for all
+provided methods
+attempted decryption failed for state: decryption failed: cipher: message
+authentication failed
+
+OpenTofu acquires a state lock to protect the state from being written
+by multiple users at the same time. Please resolve the issue above and try
+again. For most commands, you can disable locking with the "-lock=false"
+flag, but this is not recommended.
+[code de sortie : 1]
+
+=== 5. Phrase trop courte (22:41:29)
+
+$ TF_VAR_phrase=court tofu -chdir=donnees/chiffrement plan
+
+Error: Unable to build encryption key data
+
+key_provider.pbkdf2.phrase failed with error: passphrase is too short
+(minimum 16 characters)
+
+Error: Unable to build encryption key data
+
+key_provider.pbkdf2.phrase failed with error: passphrase is too short
+(minimum 16 characters)
+[code de sortie : 1]
+
+=== 6. État chiffré retouché à la main (22:41:29)
+
+$ tofu -chdir=donnees/chiffrement plan
+Acquiring state lock. This may take a few moments...
+
+Error: Error acquiring the state lock
+
+Error message: failed to write backup file: decryption failed for all
+provided methods
+attempted decryption failed for state: decryption failed: cipher: message
+authentication failed
+
+OpenTofu acquires a state lock to protect the state from being written
+by multiple users at the same time. Please resolve the issue above and try
+again. For most commands, you can disable locking with the "-lock=false"
+flag, but this is not recommended.
+[code de sortie : 1]
+
+=== Nettoyage (22:41:31)
+Destroy complete! Resources: 3 destroyed.
