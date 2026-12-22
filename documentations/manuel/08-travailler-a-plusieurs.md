@@ -35,7 +35,7 @@ terraform {
 }
 ```
 
-L'adresse vient de la variable `PG_CONN_STR` (par exemple `postgres://postgres@127.0.0.1:18210/postgres?sslmode=disable`), et le mot de passe de `PGPASSWORD` : rien dans les fichiers. Si un état local existe déjà, `tofu init -migrate-state` propose de le déplacer ; ce déplacement n'a pas été essayé ici. Après `tofu init` chez chacun, Alice crée, et Bob demande un plan : `No changes`. Il n'y a plus de `terraform.tfstate` sur les ordinateurs.
+L'adresse vient de la variable `PG_CONN_STR` (par exemple `postgres://postgres@127.0.0.1:18210/postgres?sslmode=disable`), et le mot de passe de `PGPASSWORD` : rien dans les fichiers. Si un état local existe déjà, `tofu init -migrate-state` propose de le déplacer. Après l'essai, le plan de Bob dit `No changes`, mais une copie lisible de l'ancien état reste sur l'ordinateur d'Alice, dans `terraform.tfstate.backup` : la supprimer une fois le déplacement vérifié. Après `tofu init` chez chacun, Alice crée, et Bob demande un plan : `No changes`. Il n'y a plus de `terraform.tfstate` sur les ordinateurs.
 
 ## Deux applications au même moment
 
@@ -46,7 +46,7 @@ Error: Error acquiring the state lock
 Error message: Workspace is already locked: default
 Lock Info:
   Operation: OperationTypeApply
-  Who:       alice@ordinateur
+  Who:       personne@machine
 ```
 
 Le message dit qui travaille et depuis quand. La bonne réaction est d'attendre. OpenTofu sait le faire seul :

@@ -36,4 +36,12 @@ montrer "tofu -chdir=$B/bob apply -auto-approve -lock-timeout=60s -var version_d
 wait $P; echo "Alice : $(grep ^Apply $B/alice.txt)"
 titre "4. L'état dans la base est-il chiffré ?"
 montrer "docker exec banc-tofu-etat psql -U postgres -Atc \"select name, length(data), data like '%random_password%' as lisible from terraform_remote_state.states\""
+titre "5. Déplacer un état local vers l'état partagé"
+tofu -chdir=$B/bob destroy -auto-approve | grep 'Destroy complete'
+rm -rf $B/alice/.terraform $B/alice/backend.tf; tofu -chdir=$B/alice init -input=false >/dev/null
+montrer "tofu -chdir=$B/alice apply -auto-approve | grep -E '^Apply'"
+printf 'terraform {\n  backend "pg" {}\n}\n' > $B/alice/backend.tf
+montrer "tofu -chdir=$B/alice init -migrate-state -force-copy | grep -iE 'backend|copy|initialized'"
+montrer "tofu -chdir=$B/bob plan | grep -E '$F'"
+montrer "ls -l $B/alice | awk 'NR>1{print \$5, \$9}'; grep -c random_password $B/alice/terraform.tfstate.backup"
 titre "Nettoyage"; tofu -chdir=$B/bob destroy -auto-approve | grep 'Destroy complete'

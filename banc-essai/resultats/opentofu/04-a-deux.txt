@@ -1,5 +1,5 @@
 
-=== 1. Chacun son fichier d'état (22:41:36)
+=== 1. Chacun son fichier d'état (22:59:02)
 
 $ tofu -chdir=donnees/a-deux/alice apply -auto-approve | grep -E '^Apply'
 Apply complete! Resources: 3 added, 0 changed, 0 destroyed.
@@ -26,7 +26,7 @@ $ tofu -chdir=donnees/a-deux/alice plan | grep -E '^  #|^No changes|^Plan|^Apply
 Plan: 1 to add, 0 to change, 0 to destroy.
 Destroy complete! Resources: 2 destroyed.
 
-=== 2. Un état partagé dans PostgreSQL (22:41:58)
+=== 2. Un état partagé dans PostgreSQL (22:59:21)
 
 $ tofu -chdir=donnees/a-deux/alice init -input=false | grep -iE 'backend|initialized'
 Initializing the backend...
@@ -50,7 +50,7 @@ $ ls donnees/a-deux/bob
 backend.tf
 main.tf
 
-=== 3. Les deux appliquent en même temps (22:42:11)
+=== 3. Les deux appliquent en même temps (22:59:32)
 
 $ tofu -chdir=donnees/a-deux/bob apply -auto-approve -var version_donnees=3
 
@@ -58,12 +58,12 @@ Error: Error acquiring the state lock
 
 Error message: Workspace is already locked: default
 Lock Info:
-  ID:        ada06913-d9a9-f46d-aaa0-e52d6360c62c
+  ID:        30bb7c62-76c0-84ce-8640-9dcd95d86db5
   Path:      
   Operation: OperationTypeApply
   Who:       personne@machine
   Version:   1.13.13
-  Created:   2026-12-24 21:42:15.027477366 +0000 UTC
+  Created:   2026-12-24 21:59:35.861576277 +0000 UTC
   Info:      
 
 
@@ -80,10 +80,32 @@ Acquiring state lock. This may take a few moments...
 Apply complete! Resources: 1 added, 0 changed, 1 destroyed.
 Alice : Apply complete! Resources: 1 added, 0 changed, 1 destroyed.
 
-=== 4. L'état dans la base est-il chiffré ? (22:42:29)
+=== 4. L'état dans la base est-il chiffré ? (22:59:54)
 
 $ docker exec banc-tofu-etat psql -U postgres -Atc "select name, length(data), data like '%random_password%' as lisible from terraform_remote_state.states"
 default|1516|t
 
-=== Nettoyage (22:42:29)
+=== 5. Déplacer un état local vers l'état partagé (22:59:55)
+Destroy complete! Resources: 3 destroyed.
+
+$ tofu -chdir=donnees/a-deux/alice apply -auto-approve | grep -E '^Apply'
+Apply complete! Resources: 3 added, 0 changed, 0 destroyed.
+
+$ tofu -chdir=donnees/a-deux/alice init -migrate-state -force-copy | grep -iE 'backend|copy|initialized'
+Initializing the backend...
+Successfully configured the backend "pg"! OpenTofu will automatically
+use this backend unless the backend configuration changes.
+OpenTofu has been successfully initialized!
+
+$ tofu -chdir=donnees/a-deux/bob plan | grep -E '^  #|^No changes|^Plan|^Apply|Error|already'
+No changes. Your infrastructure matches the configuration.
+
+$ ls -l donnees/a-deux/alice | awk 'NR>1{print $5, $9}'; grep -c random_password donnees/a-deux/alice/terraform.tfstate.backup
+32 backend.tf
+692 main.tf
+0 terraform.tfstate
+2622 terraform.tfstate.backup
+1
+
+=== Nettoyage (23:00:04)
 Destroy complete! Resources: 3 destroyed.
