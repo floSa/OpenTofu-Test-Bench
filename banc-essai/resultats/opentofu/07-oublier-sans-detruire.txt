@@ -1,0 +1,35 @@
+
+$ tofu -chdir=donnees/oublier apply -auto-approve | grep ^Apply
+Apply complete! Resources: 1 added, 0 changed, 0 destroyed.
+
+=== Renommer la ressource (22:42:37)
+
+$ tofu -chdir=donnees/oublier plan | grep -E '^  #|^Plan|forgotten|│'
+  # docker_volume.donnees will be removed from the OpenTofu state but will not be destroyed 
+  # docker_volume.donnees_base will be created
+Plan: 1 to add, 0 to change, 0 to destroy, 1 to forget.
+
+$ tofu -chdir=donnees/oublier apply -auto-approve | grep -E '^Apply|Error|forgotten'
+Apply complete! Resources: 1 added, 0 changed, 0 destroyed, 1 forgotten.
+
+$ docker run --rm --name banc-tofu-lit --memory 64m -v banc-tofu-oublier:/v busybox cat /v/fichier
+precieux
+
+=== tofu destroy ne l'efface pas non plus (22:42:40)
+
+$ tofu -chdir=donnees/oublier destroy -auto-approve | grep -E '^  #|^Plan|Destroy|forgotten'
+
+Error: Destroy was successful but left behind forgotten instances
+
+As requested, OpenTofu has not deleted some remote objects that are no longer
+managed by this configuration. Those objects continue to exist in their
+remote system and so may continue to incur charges. Refer to the original
+plan for more information.
+To suppress this error for the future 'destroy' runs, you can add the CLI
+flag "-suppress-forget-errors".
+  # docker_volume.donnees_base will be removed from the OpenTofu state but will not be destroyed 
+Plan: 0 to add, 0 to change, 0 to destroy, 1 to forget.
+
+$ docker volume ls -q --filter name=banc-tofu-oublier
+banc-tofu-oublier
+[volume d'essai supprimé à la main]
