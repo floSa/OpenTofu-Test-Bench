@@ -1,0 +1,79 @@
+
+=== 1. Contrôle complet (22:56:34)
+
+$ service/controle.sh
+forme : bonne
+valide : infra/local
+valide : infra/hebergeur
+valide : infra/modules/service-ia
+valide : infra/environnements/essai
+valide : infra/environnements/production
+tests/plan.tftest.hcl... pass
+  run "pare_feu_ferme"... pass
+  run "donnees_protegees"... pass
+  run "premier_demarrage"... pass
+  run "refuse_tout_internet"... pass
+  run "refuse_hors_europe"... pass
+  run "refuse_grosse_machine"... pass
+  run "refuse_la_moitie_d_internet"... pass
+OpenTofu encountered an error destroying resources created while executing
+tests/plan.tftest.hcl/premier_demarrage.
+
+Error: Destroy was successful but left behind forgotten instances
+
+As requested, OpenTofu has not deleted some remote objects that are no longer
+managed by this configuration. Those objects continue to exist in their
+remote system and so may continue to incur charges. Refer to the original
+plan for more information.
+To suppress this error for the future 'destroy' runs, you can add the CLI
+flag "-suppress-forget-errors".
+
+Success! 7 passed, 0 failed.
+tests/module.tftest.hcl... pass
+  run "api_reservee_a_la_machine"... pass
+  run "base_sans_port_ouvert"... pass
+  run "image_partagee_conservee"... pass
+  run "refuse_un_autre_prefixe"... pass
+
+Success! 4 passed, 0 failed.
+garde-fou : 9 cas vérifiés
+contrôle réussi
+[durée : 3151 ms]
+
+=== 2. Il s'arrête sur une faute (copie du dépôt) (22:56:37)
+
+$ donnees/faute/service/controle.sh 2>&1 | head -12; exit ${PIPESTATUS[0]}
+forme : bonne
+
+Error: Missing required argument
+
+  on main.tf line 2, in resource "docker_network" "prive":
+   2: resource "docker_network" "prive" {
+
+The argument "name" is required, but no definition was found.
+
+Error: Unsupported argument
+
+  on main.tf line 3, in resource "docker_network" "prive":
+[code de sortie : 1]
+
+=== 3. validate accepte ce que le plan refuse (22:56:37)
+
+$ tofu -chdir=donnees/faute/infra/hebergeur validate
+Success! The configuration is valid.
+
+$ tofu -chdir=donnees/faute/infra/hebergeur test 2>&1 | sed -n '2,9p'
+  run "pare_feu_ferme"... fail
+
+Error: Variables not allowed
+
+  on main.tf line 29, in resource "hcloud_volume" "donnees":
+  29:     destroy = var.nom == "x"
+
+Variables may not be used here.
+
+=== 4. Restes sur la machine (22:56:38)
+docker ps -a --format {{.Names}} : 0 objet(s) banc-tofu-
+docker volume ls -q : 0 objet(s) banc-tofu-
+docker network ls --format {{.Name}} : 0 objet(s) banc-tofu-
+docker images --format {{.Repository}}:{{.Tag}} : 0 objet(s) banc-tofu-
