@@ -1,5 +1,5 @@
 
-=== 1. Fichiers valides, tests avec fournisseur simulé (22:47:41)
+=== 1. Fichiers valides, tests avec fournisseur simulé (23:00:18)
 
 $ tofu -chdir=infra/hebergeur validate
 Success! The configuration is valid.
@@ -12,6 +12,7 @@ tests/plan.tftest.hcl... pass
   run "refuse_tout_internet"... pass
   run "refuse_hors_europe"... pass
   run "refuse_grosse_machine"... pass
+  run "refuse_la_moitie_d_internet"... pass
 OpenTofu encountered an error destroying resources created while executing
 tests/plan.tftest.hcl/premier_demarrage.
 
@@ -24,9 +25,9 @@ plan for more information.
 To suppress this error for the future 'destroy' runs, you can add the CLI
 flag "-suppress-forget-errors".
 
-Success! 6 passed, 0 failed.
+Success! 7 passed, 0 failed.
 
-=== 2. Plan avec le vrai fournisseur, une clé factice et une adresse fermée : aucun appel ne sort (22:47:42)
+=== 2. Plan avec le vrai fournisseur, une clé factice et une adresse fermée : aucun appel ne sort (23:00:19)
 
 $ tofu -chdir=donnees/copie/hebergeur plan -out=h.tfplan | grep -E '^  #|^Plan|server_type|location |size |delete_protection|Error'
   # hcloud_firewall.machine will be created
@@ -62,17 +63,17 @@ Error: API request failed
 connection refused
 Error: Post "http://127.0.0.1:9/v1/firewalls": dial tcp 127.0.0.1:9: connect: connection refused
 
-=== 3. Le fichier de premier démarrage est accepté par cloud-init (Ubuntu 24.04) (22:47:43)
-taille : 4358 octets (maximum 32768)
+=== 3. Le fichier de premier démarrage est accepté par cloud-init (Ubuntu 24.04) (23:00:20)
+taille : 5242 octets (maximum 32768)
 
-$ docker run --rm --name banc-tofu-cloudinit --memory 1g -v /home/florian/mes_projets/Tutoriels/OpenTofu-Test-Bench/donnees/rendu:/r:ro ubuntu:24.04 sh -c 'apt-get update -qq >/dev/null; DEBIAN_FRONTEND=noninteractive apt-get install -y -qq cloud-init >/dev/null 2>&1; cloud-init schema -c /r/cloud-init.yaml; apt-cache policy docker.io docker-compose-v2 | grep -E "^docker|Candidate"'
+$ docker run --rm --name banc-tofu-cloudinit --memory 1g -v <depot>/donnees/rendu:/r:ro ubuntu:24.04 sh -c 'apt-get update -qq >/dev/null; DEBIAN_FRONTEND=noninteractive apt-get install -y -qq cloud-init >/dev/null 2>&1; cloud-init schema -c /r/cloud-init.yaml; apt-cache policy docker.io docker-compose-v2 | grep -E "^docker|Candidate"'
 Valid schema /r/cloud-init.yaml
 docker.io:
   Candidate: 29.1.3-0ubuntu3~24.04.2
 docker-compose-v2:
   Candidate: 2.40.3+ds1-0ubuntu1~24.04.1
 
-=== 4. Les fichiers déposés par cloud-init lancent vraiment le service (ici, sur cette machine) (22:48:42)
+=== 4. Les fichiers déposés par cloud-init lancent vraiment le service (ici, sur cette machine) (23:02:44)
 extrait donnees/rendu/opt/app/app.py
 extrait donnees/rendu/opt/app/Dockerfile
 extrait donnees/rendu/opt/compose.yaml
@@ -85,14 +86,14 @@ extrait donnees/rendu/opt/demarrer.sh
 $ curl -s -X POST 'http://127.0.0.1:18205/question?texte=bonjour'
 {"modele":"faux-modele-1","reponse":"Réponse simulée à « bonjour » (1 mots)"}
 $ curl -s http://127.0.0.1:18205/sante
-{"etat":"ok","modele":"faux-modele-1","questions":1,"conteneur":"f570a116b63a"}[machine remplacée : tout est effacé sauf le disque des données, puis premier démarrage rejoué]
+{"etat":"ok","modele":"faux-modele-1","questions":1,"conteneur":"62169ad347da"}[machine remplacée : tout est effacé sauf le disque des données, puis premier démarrage rejoué]
  Network banc-tofu-vm_default Removed 
- Container banc-tofu-vm-api-1 Healthy 
  Container banc-tofu-vm-base-1 Healthy 
+ Container banc-tofu-vm-api-1 Healthy 
 
 $ curl -s http://127.0.0.1:18205/sante
-{"etat":"ok","modele":"faux-modele-1","questions":1,"conteneur":"121f95b94970"}
-=== Nettoyage (22:48:53)
+{"etat":"ok","modele":"faux-modele-1","questions":1,"conteneur":"56862a15a901"}
+=== Nettoyage (23:03:11)
  Image banc-tofu-vm-api:latest Removing 
  Image banc-tofu-vm-api:latest Removed 
  Network banc-tofu-vm_default Removed 

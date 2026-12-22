@@ -9,13 +9,21 @@ services:
     ports: ["127.0.0.1:${PORT:-8000}:8000"]
     depends_on:
       base: {condition: service_healthy}
+    healthcheck: # sans lui, « docker compose up --wait » rend la main avant que l'API réponde
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/sante')"]
+      interval: 2s
+      retries: 60
   base:
     image: postgres:17.12-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
     restart: unless-stopped
     mem_limit: 1g
     environment:
       POSTGRES_PASSWORD: ${MOT_DE_PASSE:?absent}
-    volumes: ["${DONNEES:?absent}:/var/lib/postgresql/data"]
+    volumes:
+      - type: bind
+        source: ${DONNEES:?absent}
+        target: /var/lib/postgresql/data
+        bind: {create_host_path: false} # disque absent : refuser, plutôt que démarrer sur une base vide
     healthcheck:
       test: [CMD-SHELL, pg_isready -h 127.0.0.1 -U postgres]
       interval: 2s

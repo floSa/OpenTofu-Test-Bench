@@ -78,3 +78,11 @@ run "refuse_grosse_machine" {
   variables { type_machine = "cpx62" }
   expect_failures = [var.type_machine]
 }
+
+run "refuse_la_moitie_d_internet" {
+  command = plan
+  variables {
+    adresse_admin = "0.0.0.0/1"
+  }
+  expect_failures = [var.adresse_admin]
+}

@@ -31,8 +31,8 @@ variable "adresse_admin" {
   type        = string
 
   validation {
-    condition     = can(cidrnetmask(var.adresse_admin)) && !endswith(var.adresse_admin, "/0")
-    error_message = "Écrire une adresse IPv4 suivie de /32. L'ouverture à tout Internet (/0) est refusée."
+    condition     = can(cidrnetmask(var.adresse_admin)) && endswith(var.adresse_admin, "/32")
+    error_message = "Écrire une seule adresse IPv4, suivie de /32. Toute ouverture plus large est refusée."
   }
 }
 

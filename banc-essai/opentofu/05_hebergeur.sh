@@ -2,6 +2,7 @@
 # Chapitre 05 : tout ce qui se vérifie sans compte chez l'hébergeur.
 . "$(dirname "$0")/commun.sh"; libre
 D=infra/hebergeur; V=$PWD/donnees/vm
+exec > >(sed -u "s|$PWD|<depot>|g")
 titre "1. Fichiers valides, tests avec fournisseur simulé"
 tofu -chdir=$D init -input=false >/dev/null
 montrer "tofu -chdir=$D validate"; montrer "tofu -chdir=$D test"
