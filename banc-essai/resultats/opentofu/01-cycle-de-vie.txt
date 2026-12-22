@@ -1,0 +1,135 @@
+
+=== Créer (22:32:15)
+  # docker_container.api will be created
+  # docker_container.base will be created
+  # docker_image.api will be created
+  # docker_image.postgres will be created
+  # docker_network.prive will be created
+  # docker_volume.donnees will be created
+  # random_password.base will be created
+Plan: 7 to add, 0 to change, 0 to destroy.
+plan accepté
+random_password.base: Creating...
+random_password.base: Creation complete after 0s [id=none]
+docker_image.api: Creating...
+docker_network.prive: Creating...
+docker_image.postgres: Creating...
+docker_volume.donnees: Creating...
+docker_volume.donnees: Creation complete after 0s [id=banc-tofu-donnees]
+docker_image.postgres: Creation complete after 0s [id=sha256:fa7e2700e906190f900a3c9d47e87f9032cfa38b60d9ac25129a357f85c2da8cpostgres:17.12-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73]
+docker_image.api: Creation complete after 1s [id=sha256:53cca74b7ff9da945dc714bae5d331737839302e48e8e9442b892fba07d2b6eebanc-tofu-api:local]
+docker_network.prive: Creation complete after 2s [id=a183b600a3a96a2a953c55bb57581cb45e58585f50fd0e899f422eb90d62cc02]
+docker_container.base: Creating...
+docker_container.base: Creation complete after 6s [id=be7af2d64c69c88245f458da5d385c57fc4243ca3abbb5ff754c15b2450c661f]
+docker_container.api: Creating...
+docker_container.api: Creation complete after 3s [id=0766cc5f76d3c394904e94634a9527e6c49cc387e8e9b019320ff31dea7c2bc1]
+Apply complete! Resources: 7 added, 0 changed, 0 destroyed.
+adresse = "http://127.0.0.1:18200"
+[durée : 122  dixièmes de seconde]
+
+$ curl -s http://127.0.0.1:18200/sante
+{"etat":"ok","modele":"faux-modele-1","questions":0,"conteneur":"0766cc5f76d3"}
+$ curl -s -X POST 'http://127.0.0.1:18200/question?texte=Quel+est+le+delai+de+livraison'
+{"modele":"faux-modele-1","reponse":"Réponse simulée à « Quel est le delai de livraison » (6 mots)"}
+$ curl -s http://127.0.0.1:18200/sante
+{"etat":"ok","modele":"faux-modele-1","questions":1,"conteneur":"0766cc5f76d3"}
+$ tofu -chdir=infra/local state list
+docker_container.api
+docker_container.base
+docker_image.api
+docker_image.postgres
+docker_network.prive
+docker_volume.donnees
+random_password.base
+
+$ docker ps --filter name=banc-tofu- --format '{{.Names}}  {{.Image}}  {{.Status}}  {{.Ports}}'
+banc-tofu-api  53cca74b7ff9  Up 3 seconds (healthy)  127.0.0.1:18200->8000/tcp
+banc-tofu-base  fa7e2700e906  Up 9 seconds (healthy)  5432/tcp
+
+=== Relancer sans rien changer (22:32:27)
+No changes. Your infrastructure matches the configuration.
+plan accepté
+Apply complete! Resources: 0 added, 0 changed, 0 destroyed.
+Outputs:
+adresse = "http://127.0.0.1:18200"
+[durée : 27  dixièmes de seconde]
+
+=== Modifier le modèle (22:32:30)
+
+$ tofu -chdir=infra/local plan -var modele=faux-modele-2 | grep -E '^  #|^Plan|replace|forces|~ env'
+-/+ destroy and then create replacement
+  # docker_container.api must be replaced
+      ~ env                                         = (sensitive value) # forces replacement
+Plan: 1 to add, 0 to change, 1 to destroy.
+plan accepté
+docker_container.api: Destroying... [id=0766cc5f76d3c394904e94634a9527e6c49cc387e8e9b019320ff31dea7c2bc1]
+docker_container.api: Destruction complete after 1s
+docker_container.api: Creating...
+docker_container.api: Creation complete after 3s [id=ed9934f8e525155f6857cf398e3790295101338aaf9c954be20426541d6cd371]
+Apply complete! Resources: 1 added, 0 changed, 1 destroyed.
+
+$ curl -s http://127.0.0.1:18200/sante
+{"etat":"ok","modele":"faux-modele-2","questions":1,"conteneur":"ed9934f8e525"}
+=== Changer seulement la mémoire (22:32:40)
+
+$ tofu -chdir=infra/local plan -var modele=faux-modele-2 | grep -E '^  #|^Plan|memory'
+  # docker_container.api will be updated in-place
+      ~ memory                                      = 512 -> 384
+Plan: 0 to add, 1 to change, 0 to destroy.
+
+=== Détruire (22:32:42)
+
+$ tofu -chdir=infra/local plan -destroy | grep -E '^  #|^Plan'
+  # docker_container.api will be destroyed
+  # docker_container.base will be destroyed
+  # docker_image.api will be destroyed
+  # docker_image.postgres will be destroyed
+  # docker_network.prive will be destroyed
+  # docker_volume.donnees will be destroyed
+  # random_password.base will be destroyed
+Plan: 0 to add, 0 to change, 7 to destroy.
+plan accepté
+docker_container.api: Destroying... [id=ed9934f8e525155f6857cf398e3790295101338aaf9c954be20426541d6cd371]
+docker_container.api: Destruction complete after 1s
+docker_image.api: Destroying... [id=sha256:53cca74b7ff9da945dc714bae5d331737839302e48e8e9442b892fba07d2b6eebanc-tofu-api:local]
+docker_container.base: Destroying... [id=be7af2d64c69c88245f458da5d385c57fc4243ca3abbb5ff754c15b2450c661f]
+docker_image.api: Destruction complete after 0s
+docker_container.base: Destruction complete after 0s
+docker_volume.donnees: Destroying... [id=banc-tofu-donnees]
+random_password.base: Destroying... [id=none]
+docker_image.postgres: Destroying... [id=sha256:fa7e2700e906190f900a3c9d47e87f9032cfa38b60d9ac25129a357f85c2da8cpostgres:17.12-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73]
+docker_network.prive: Destroying... [id=a183b600a3a96a2a953c55bb57581cb45e58585f50fd0e899f422eb90d62cc02]
+docker_image.postgres: Destruction complete after 0s
+random_password.base: Destruction complete after 0s
+docker_volume.donnees: Destruction complete after 2s
+docker_network.prive: Destruction complete after 2s
+Apply complete! Resources: 0 added, 0 changed, 7 destroyed.
+
+$ docker ps -a --filter name=banc-tofu- -q | wc -l; docker volume ls -q --filter name=banc-tofu- | wc -l; docker network ls -q --filter name=banc-tofu- | wc -l
+0
+0
+0
+
+=== Recréer à l'identique (22:32:52)
+plan accepté
+random_password.base: Creating...
+random_password.base: Creation complete after 0s [id=none]
+docker_image.postgres: Creating...
+docker_image.api: Creating...
+docker_network.prive: Creating...
+docker_volume.donnees: Creating...
+docker_volume.donnees: Creation complete after 0s [id=banc-tofu-donnees]
+docker_image.postgres: Creation complete after 0s [id=sha256:fa7e2700e906190f900a3c9d47e87f9032cfa38b60d9ac25129a357f85c2da8cpostgres:17.12-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73]
+docker_image.api: Creation complete after 1s [id=sha256:53cca74b7ff9da945dc714bae5d331737839302e48e8e9442b892fba07d2b6eebanc-tofu-api:local]
+docker_network.prive: Creation complete after 2s [id=67fb5d5063c908f09548ba8359eb91f7860fac556c95888d1f5a4cf158fc0968]
+docker_container.base: Creating...
+docker_container.base: Creation complete after 5s [id=46076d2ea781bede2e65557b1653209e945b301036b243fdfbcf57156339f2cb]
+docker_container.api: Creating...
+docker_container.api: Creation complete after 4s [id=dde1a9770353c0abdf25db65b4adadd15520b254d84e38eca7e06d03722b65bc]
+Apply complete! Resources: 7 added, 0 changed, 0 destroyed.
+
+$ curl -s http://127.0.0.1:18200/sante
+{"etat":"ok","modele":"faux-modele-1","questions":0,"conteneur":"dde1a9770353"}
+$ tofu -chdir=infra/local plan | tail -4
+
+No changes. Your infrastructure matches the configuration.
